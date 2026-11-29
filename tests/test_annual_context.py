@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
 from openpyxl import Workbook
@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import annual_context as annual
 import pull_annual_sources as collector
+import pull_monthly_sources as source_cache
 from pull_monthly_sources import collect_sources
 
 
@@ -105,6 +106,50 @@ class AnnualContextTests(unittest.TestCase):
                 collect_sources(directory, [spec], session, refresh=True, validator=collector.validate_snapshot)
             session.request.side_effect = AssertionError("Cache replay must be offline")
             self.assertEqual(collect_sources(directory, [spec], session, validator=collector.validate_snapshot), first)
+
+    def test_cached_collection_rechecks_the_current_chart_transcription(self):
+        spec = next(item for item in collector.source_requests() if item["id"] == "dominion_data_centers")
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b"%PDF-1.7\nfixture"
+        session = Mock()
+        session.request.return_value = response
+        original = annual.REFERENCE_METADATA
+        metadata = json.loads(original.read_text())
+        metadata["source_sha256"] = hashlib.sha256(response.content).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / metadata["transcription_file"]).write_bytes((original.parent / metadata["transcription_file"]).read_bytes())
+            metadata_path = directory / "reference.json"
+            metadata_path.write_text(json.dumps(metadata))
+            with patch.object(annual, "REFERENCE_METADATA", metadata_path):
+                collect_sources(directory, [spec], session, validator=collector.validate_snapshot)
+                metadata["transcription_sha256"] = "0" * 64
+                metadata_path.write_text(json.dumps(metadata))
+                session.request.side_effect = AssertionError("Cache replay must remain offline")
+                with self.assertRaisesRegex(ValueError, "transcription checksum"):
+                    collect_sources(directory, [spec], session, validator=collector.validate_snapshot)
+
+    def test_manifest_data_and_hash_come_from_the_same_snapshot(self):
+        first = b'{"schema_version":1,"sources":[],"edition":"first"}'
+        second = b'{"schema_version":1,"sources":[],"edition":"second"}'
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            manifest_path = directory / "manifest.json"
+            manifest_path.write_bytes(first)
+            original_read = Path.read_bytes
+            reads = []
+
+            def read_bytes(path):
+                if path == manifest_path:
+                    reads.append(path)
+                    return first if len(reads) == 1 else second
+                return original_read(path)
+
+            with patch.object(Path, "read_bytes", read_bytes):
+                manifest, checksum = source_cache.read_manifest_snapshot(directory)
+            self.assertEqual(manifest["edition"], "first")
+            self.assertEqual(checksum, hashlib.sha256(first).hexdigest())
 
 
 if __name__ == "__main__":

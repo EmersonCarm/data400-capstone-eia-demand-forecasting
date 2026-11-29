@@ -5,6 +5,7 @@ import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import BadZipFile
 
 import numpy as np
@@ -13,7 +14,7 @@ import pandas as pd
 from annual_context import REFERENCE_METADATA, read_annual_sales, read_data_center_history
 from monthly_forecasting import ROOT, load_protocol, protocol_hash, runtime_metadata, validate_prices
 from pull_annual_sources import DEFAULT_DIRECTORY, source_requests
-from pull_monthly_sources import atomic_write, read_manifest
+from pull_monthly_sources import atomic_write, read_manifest_snapshot
 
 
 def reconcile_annual(monthly, annual):
@@ -65,7 +66,7 @@ def reconcile_annual(monthly, annual):
 
 def build_audit(monthly_path, source_dir):
     monthly_path, source_dir = Path(monthly_path), Path(source_dir)
-    manifest = read_manifest(source_dir)
+    manifest, manifest_sha256 = read_manifest_snapshot(source_dir)
     entries = {entry["id"]: entry for entry in manifest["sources"]}
     specs = {spec["id"]: spec for spec in source_requests()}
     if set(entries) != set(specs) or any(any(entries[key][field] != value for field, value in spec.items())
@@ -78,7 +79,7 @@ def build_audit(monthly_path, source_dir):
     history = read_data_center_history(source_dir / entries["dominion_data_centers"]["path"])
     report = dict(utility_id=19876, state="VA", compared_years=len(reconciliation),
                   monthly_source_sha256=hashlib.sha256(monthly_bytes).hexdigest(),
-                  annual_manifest_sha256=hashlib.sha256((source_dir / "manifest.json").read_bytes()).hexdigest(),
+                  annual_manifest_sha256=manifest_sha256,
                   reference_metadata_sha256=hashlib.sha256(REFERENCE_METADATA.read_bytes()).hexdigest(),
                   sources=manifest["sources"], protocol_sha256=protocol_hash(load_protocol()), runtime=runtime_metadata(),
                   data_center_rows=len(history), data_center_scope="Dominion Energy Service Territory",
@@ -92,6 +93,36 @@ def build_audit(monthly_path, source_dir):
     return annual, reconciliation, history, report
 
 
+def publish_audit(annual, reconciliation, history, report, output_dir):
+    """Publish an immutable complete generation, then switch a single current receipt."""
+    output_dir = Path(output_dir)
+    outputs = {"eia_annual_residential.csv": annual.to_csv(index=False).encode(),
+               "eia_monthly_annual_reconciliation.csv": reconciliation.to_csv(index=False).encode(),
+               "dominion_data_center_history.csv": history.to_csv(index=False).encode()}
+    report = dict(report, output_sha256={name: hashlib.sha256(content).hexdigest() for name, content in outputs.items()})
+    report_bytes = (json.dumps(report, indent=2, allow_nan=False) + "\n").encode()
+    outputs["audit.json"] = report_bytes
+    digest = hashlib.sha256(report_bytes).hexdigest()
+    generations = output_dir / "generations"
+    generations.mkdir(parents=True, exist_ok=True)
+    destination = generations / digest
+    with TemporaryDirectory(prefix=".staging-", dir=generations) as directory:
+        staging = Path(directory)
+        for name, content in outputs.items():
+            (staging / name).write_bytes(content)
+        try:
+            staging.rename(destination)
+        except OSError:
+            if not destination.is_dir():
+                raise
+            for name, content in outputs.items():
+                if (destination / name).read_bytes() != content:
+                    raise ValueError(f"Existing audit generation differs: {destination}") from None
+    receipt = dict(schema_version=1, generation=f"generations/{digest}", audit_sha256=digest)
+    atomic_write(output_dir / "current.json", (json.dumps(receipt, indent=2) + "\n").encode())
+    return destination
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--monthly-data", type=Path, default=ROOT / "data" / "processed" / "monthly" / "study_monthly.csv")
@@ -100,16 +131,11 @@ def main():
     args = parser.parse_args()
     try:
         annual, reconciliation, history, report = build_audit(args.monthly_data, args.source_dir)
-        outputs = {"eia_annual_residential.csv": annual.to_csv(index=False).encode(),
-                   "eia_monthly_annual_reconciliation.csv": reconciliation.to_csv(index=False).encode(),
-                   "dominion_data_center_history.csv": history.to_csv(index=False).encode()}
-        report["output_sha256"] = {name: hashlib.sha256(content).hexdigest() for name, content in outputs.items()}
-        for name, content in outputs.items():
-            atomic_write(args.output_dir / name, content)
-        atomic_write(args.output_dir / "audit.json", (json.dumps(report, indent=2, allow_nan=False) + "\n").encode())
+        generation = publish_audit(annual, reconciliation, history, report, args.output_dir)
     except (OSError, ValueError, KeyError, BadZipFile) as error:
         parser.error(str(error))
-    print(f"Saved {len(reconciliation)} annual comparisons and {len(history)} data-center context rows to {args.output_dir}")
+    print(f"Saved {len(reconciliation)} annual comparisons and {len(history)} data-center context rows to {generation}")
+    print(f"Current generation receipt: {args.output_dir / 'current.json'}")
     print(f"Maximum absolute revenue difference: {report['maximum_absolute_revenue_difference_pct']:.6f}%")
     print(f"Maximum absolute sales difference: {report['maximum_absolute_sales_difference_pct']:.6f}%")
 

@@ -64,10 +64,11 @@ def atomic_write(path, content):
             temporary.unlink(missing_ok=True)
 
 
-def read_manifest(directory):
+def read_manifest_snapshot(directory):
     """Read only the exact immutable bytes referenced by a completed manifest."""
     directory = Path(directory)
-    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    content = (directory / "manifest.json").read_bytes()
+    manifest = json.loads(content)
     if manifest.get("schema_version") != 1:
         raise ValueError("Unsupported source manifest schema.")
     ids = [entry["id"] for entry in manifest["sources"]]
@@ -79,7 +80,11 @@ def read_manifest(directory):
             raise ValueError("Source path escapes the manifest directory.")
         if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
             raise ValueError(f"Source checksum mismatch for {entry['id']}.")
-    return manifest
+    return manifest, hashlib.sha256(content).hexdigest()
+
+
+def read_manifest(directory):
+    return read_manifest_snapshot(directory)[0]
 
 
 def validate_source_snapshot(spec, path):
@@ -106,6 +111,8 @@ def collect_sources(directory, specs, session, *, legacy_dir=None, refresh=False
         saved = [{key: entry[key] for key in spec} for entry, spec in zip(manifest["sources"], specs)]
         if len(manifest["sources"]) != len(specs) or saved != specs:
             raise ValueError("Cached requests differ from this study. Use --refresh.")
+        for entry in manifest["sources"]:
+            validator(entry, directory / entry["path"])
         return manifest
 
     entries = []

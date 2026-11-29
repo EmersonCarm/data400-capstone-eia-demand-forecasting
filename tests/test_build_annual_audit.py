@@ -1,6 +1,10 @@
 from pathlib import Path
+import hashlib
+import json
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -56,6 +60,31 @@ class AnnualAuditTests(unittest.TestCase):
         for invalid in [self.annual.iloc[:-1], pd.concat([self.annual, self.annual.iloc[:1]]), mixed]:
             with self.subTest(rows=len(invalid)), self.assertRaises(ValueError):
                 audit.reconcile_annual(self.monthly, invalid)
+
+    def test_failed_publication_preserves_the_previous_complete_generation(self):
+        annual = self.annual.copy()
+        reconciliation = audit.reconcile_annual(self.monthly, annual)
+        history = pd.DataFrame({"year": [2025], "value_mw": [4237]})
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            generation = audit.publish_audit(annual, reconciliation, history, {}, directory)
+            previous_receipt = (directory / "current.json").read_bytes()
+            previous_csv = (generation / "eia_monthly_annual_reconciliation.csv").read_bytes()
+            changed = reconciliation.copy()
+            changed.loc[0, "monthly_revenue_thousand_usd"] += 1
+            original_write = Path.write_bytes
+
+            def write_bytes(path, content):
+                if path.name == "dominion_data_center_history.csv":
+                    raise OSError("injected interrupted output write")
+                return original_write(path, content)
+
+            with patch.object(Path, "write_bytes", write_bytes), self.assertRaises(OSError):
+                audit.publish_audit(annual, changed, history, {}, directory)
+            self.assertEqual((directory / "current.json").read_bytes(), previous_receipt)
+            self.assertEqual((generation / "eia_monthly_annual_reconciliation.csv").read_bytes(), previous_csv)
+            report = json.loads((generation / "audit.json").read_text())
+            self.assertEqual(report["output_sha256"]["eia_monthly_annual_reconciliation.csv"], hashlib.sha256(previous_csv).hexdigest())
 
 
 if __name__ == "__main__":

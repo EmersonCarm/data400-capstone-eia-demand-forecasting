@@ -10,7 +10,7 @@ import pandas as pd
 
 from build_dominion_monthly_prices import FIELDS, read_year
 from monthly_forecasting import availability_dates, load_protocol, protocol_hash
-from pull_monthly_sources import DEFAULT_DIRECTORY, ROOT, STATIONS, atomic_write, read_manifest, source_requests
+from pull_monthly_sources import DEFAULT_DIRECTORY, ROOT, STATIONS, atomic_write, read_manifest_snapshot, source_requests
 
 
 from monthly_source_parsers import check_months, normalize_cpi, normalize_gas, normalize_pjm, normalize_weather
@@ -23,7 +23,7 @@ def development_table(data):
 
 def build_study(directory):
     directory = Path(directory)
-    manifest = read_manifest(directory)
+    manifest, manifest_sha256 = read_manifest_snapshot(directory)
     entries = {entry["id"]: entry for entry in manifest["sources"]}
     specs = {spec["id"]: spec for spec in source_requests()}
     if set(entries) != set(specs) or any(any(entries[key][field] != value for field, value in spec.items())
@@ -56,7 +56,7 @@ def build_study(directory):
                    station_months=len(station_months), station_months_below_95_percent=int((~station_months.meets_coverage).sum()),
                    missing_weather_proxy_months=int(data.weather_tmean_c.isna().sum()), pjm_context_years=len(pjm),
                    missing_cpi_months=data.loc[data.cpi_u.isna(), "period"].tolist(),
-                   source_manifest_sha256=hashlib.sha256((directory / "manifest.json").read_bytes()).hexdigest(),
+                   source_manifest_sha256=manifest_sha256,
                    sources=manifest["sources"], release_delays_are_assumptions=True,
                    protocol_sha256=protocol_hash(protocol),
                    backtest_vintage="lagged_final_vintage", cpi_base="2017 annual mean",
