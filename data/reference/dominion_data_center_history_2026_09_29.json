@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "source_url": "https://www.pjm.com/-/media/DotCom/committees-groups/subcommittees/las/2026/20260929/20260929-item-5ai---dominion_energy.pdf",
+  "publication_date": "2026-09-29",
+  "source_page": 3,
+  "source_sha256": "4e321c9bfa86ac2cd616b51f18575c03d91c43214ac6c928909e44b83528dd12",
+  "provider": "Dominion Energy",
+  "scope": "Dominion Energy Service Territory",
+  "geographic_mapping": "provider_wide_va_allocation_unverified",
+  "extraction_method": "manual_verified_chart_labels",
+  "observed_status": "historical",
+  "forecast_feature_eligible": false,
+  "transcription_file": "dominion_data_center_history_2026_09_29.csv",
+  "transcription_sha256": "a44b388ba0e81fc9f5f8ab0a783d236e3bb8fe44cc25ea36a688f14c0a796a3c"
+}

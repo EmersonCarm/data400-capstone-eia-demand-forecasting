@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlencode
-from zipfile import BadZipFile, ZipFile
+from zipfile import BadZipFile, ZipFile, is_zipfile
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -99,7 +99,7 @@ def validate_source_snapshot(spec, path):
         raise ValueError(f"Invalid source contents for {spec['id']}: {error}") from error
 
 
-def collect_sources(directory, specs, session, *, legacy_dir=None, refresh=False):
+def collect_sources(directory, specs, session, *, legacy_dir=None, refresh=False, validator=validate_source_snapshot):
     directory = Path(directory)
     if (directory / "manifest.json").exists() and not refresh:
         manifest = read_manifest(directory)
@@ -121,20 +121,28 @@ def collect_sources(directory, specs, session, *, legacy_dir=None, refresh=False
             content = response.content
             retrieved = datetime.now(timezone.utc).isoformat()
             provenance = "downloaded"
-        if spec["kind"] == "xlsx":
+        if spec["kind"] in ("xlsx", "zip"):
+            if not is_zipfile(BytesIO(content)):
+                raise ValueError(f"Invalid archive for {spec['id']}.")
             with ZipFile(BytesIO(content)) as archive:
-                if "xl/workbook.xml" not in archive.namelist() or archive.testzip():
+                if (spec["kind"] == "xlsx" and "xl/workbook.xml" not in archive.namelist()) or archive.testzip():
                     raise ValueError(f"Invalid workbook for {spec['id']}.")
         elif spec["kind"] == "json":
             payload = json.loads(content)
             if spec["id"] == "cpi" and payload.get("status") != "REQUEST_SUCCEEDED":
                 raise ValueError(f"BLS request failed: {payload.get('message')}")
-        elif b"Henry Hub Natural Gas Spot Price" not in content:
-            raise ValueError("Unexpected EIA gas response.")
+        elif spec["kind"] == "pdf":
+            if not content.startswith(b"%PDF-"):
+                raise ValueError(f"Invalid PDF for {spec['id']}.")
+        elif spec["kind"] == "html":
+            if b"Henry Hub Natural Gas Spot Price" not in content:
+                raise ValueError("Unexpected EIA gas response.")
+        else:
+            raise ValueError(f"Unsupported source format: {spec['kind']}.")
         digest = hashlib.sha256(content).hexdigest()
         filename = f"{digest}{Path(spec['filename']).suffix}"
         atomic_write(directory / filename, content)
-        validate_source_snapshot(spec, directory / filename)
+        validator(spec, directory / filename)
         entries.append(dict(spec, path=filename, sha256=digest, retrieved_at_utc=retrieved,
                             provenance=provenance))
         print(f"Cached {spec['id']}", flush=True)
