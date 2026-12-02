@@ -30,6 +30,28 @@
     "selection_run_id": "02d5f6b3313936ac"
   },
   "protocol_sha256": "63e4ccefd8845d18f37bc8c843fe6cc65abcd750909c00b8b203a597683daaab",
-  "code_sha256": "eb385d6a0841a2f1ce0ad39dc399ae5115ff91f08ea51194c1a412969e50ea7a",
-  "frozen_at": "2026-12-02T23:08:52Z"
+  "code_sha256": "3b8e50031c766d2ecb862c8038bb6cb0bdcaf0ee5a50199a034a681eac70c664",
+  "frozen_at": "2026-12-02T23:08:52Z",
+  "full_study_sha256_lf": "7178b84c5b804a99bfd765ba86d117f47c732a8768120823b6ee6dd0ba0e18c5",
+  "implementation_migration": {
+    "reason": "Package relocation and validation/serialization safeguards; no model selection or parameter change.",
+    "original_git_revision": "035d3b3bcbbcbb1553ae99e029f50d483103aa79",
+    "package_git_revision": "58c7b1ad593250b1ff0e0b94215283c7195eb025",
+    "original_procedure_sha256": "fc64f0287baaef30e38bf88f0de202eeec4666110ac6022488b3fe8b96dad05e",
+    "original_code_sha256": "eb385d6a0841a2f1ce0ad39dc399ae5115ff91f08ea51194c1a412969e50ea7a",
+    "fingerprint_files": [
+      "capstone/ridge.py",
+      "capstone/forecasting.py",
+      "capstone/files.py"
+    ],
+    "original_forecast_sha256": {
+      "validation": "eb1062dfcbdd3249f302939f87efaff28b37b5ea0fc3cdc2852b49d5e258dbce",
+      "calibration": "02b8985870fbb636d6ba0692c1eaa713c0c9cdbf517d7a75e4b794c8c262d9cd",
+      "test": "dbe7f6f9d0728826e340f1efd33d27a123fd742e99dc9abe3d14c67021f620ab"
+    },
+    "verified_forecast_count": 48,
+    "comparison_tolerance_cents_per_kwh": 1e-12,
+    "maximum_point_difference_cents_per_kwh": 1.7763568394002505e-15,
+    "migrated_at_utc": "2026-12-02T23:53:47.193705+00:00"
+  }
 }

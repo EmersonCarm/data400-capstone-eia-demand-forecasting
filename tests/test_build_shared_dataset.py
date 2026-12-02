@@ -1,7 +1,6 @@
 """Verify the shared dataset contract using small offline regional fixtures."""
 
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import tempfile
@@ -10,16 +9,14 @@ from unittest.mock import patch
 
 import pandas as pd
 
+from capstone import hourly
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/build_shared_dataset.py"
+
 
 
 class SharedDatasetTests(unittest.TestCase):
     def setUp(self):
-        self.assertTrue(SCRIPT.exists(), "The shared dataset builder has not been implemented")
-        spec = importlib.util.spec_from_file_location("shared_dataset", SCRIPT)
-        self.builder = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.builder)
+        self.builder = hourly
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
@@ -44,7 +41,7 @@ class SharedDatasetTests(unittest.TestCase):
         return filename
 
     def build(self, regions=("PJM", "ERCO")):
-        return self.builder.build_dataset(self.inputs, regions, self.start, self.end)
+        return self.builder.build_hourly_dataset(self.inputs, regions, self.start, self.end)
 
     def test_stacks_regions_with_exact_schema_and_preserves_zero_and_null(self):
         data, missing, quality = self.build()
@@ -71,7 +68,7 @@ class SharedDatasetTests(unittest.TestCase):
     def test_parquet_roundtrip_and_output_hashes_match_the_report(self):
         data, missing, quality = self.build()
         output = self.root / "output"
-        self.builder.write_outputs(data, missing, quality, output)
+        self.builder.write_hourly_outputs(data, missing, quality, output)
         parquet = output / "demand_hourly.parquet"
         pd.testing.assert_frame_equal(data, pd.read_parquet(parquet, engine="pyarrow"))
         log = pd.read_csv(output / "demand_hourly_missing_hours.csv")
@@ -105,9 +102,9 @@ class SharedDatasetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.build(("PJM", "PJM"))
         with self.assertRaises(ValueError):
-            self.builder.build_dataset(self.inputs, ("PJM",), self.end, self.start)
+            self.builder.build_hourly_dataset(self.inputs, ("PJM",), self.end, self.start)
         with self.assertRaises(ValueError):
-            self.builder.build_dataset(self.inputs, ("PJM",), self.start.tz_localize(None), self.end)
+            self.builder.build_hourly_dataset(self.inputs, ("PJM",), self.start.tz_localize(None), self.end)
         with self.assertRaises(ValueError):
             self.build(("../PJM",))
 
@@ -119,7 +116,7 @@ class SharedDatasetTests(unittest.TestCase):
         previous.write_bytes(b"previous complete dataset")
         with patch.object(pd.DataFrame, "to_parquet", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
-                self.builder.write_outputs(data, missing, quality, output)
+                self.builder.write_hourly_outputs(data, missing, quality, output)
         self.assertEqual(previous.read_bytes(), b"previous complete dataset")
         self.assertEqual([file.name for file in output.iterdir()], ["demand_hourly.parquet"])
 

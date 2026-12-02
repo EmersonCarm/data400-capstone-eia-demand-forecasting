@@ -4,16 +4,15 @@ import hashlib
 from importlib.metadata import PackageNotFoundError, version
 import json
 from math import ceil
-from pathlib import Path
 import subprocess
 import sys
 
 import numpy as np
 import pandas as pd
 
+from .paths import PROTOCOL_PATH, ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
-PROTOCOL_PATH = ROOT / "config" / "monthly_evaluation.json"
+
 PREDICTION_COLUMNS = ["utility_id", "state", "origin", "target_month", "horizon_months", "model_id",
                       "actual_price_cents_kwh", "predicted_price_cents_kwh", "lower_bound", "upper_bound",
                       "training_label_cutoff", "training_rows", "run_id", "protocol_sha256"]
@@ -85,14 +84,15 @@ def validate_prices(data, protocol):
     data = data.copy()
     if not {"period", "utility_id", "state", "price_cents_per_kwh"}.issubset(data):
         raise ValueError("Missing required price-table columns.")
-    if not data.utility_id.eq(protocol["utility_id"]).all() or not data.state.eq(protocol["state"]).all():
+    if (data[["utility_id", "state"]].isna().any().any()
+            or not data.utility_id.eq(protocol["utility_id"]).all() or not data.state.eq(protocol["state"]).all()):
         raise ValueError("Price data must contain only the configured utility and state.")
     expected = pd.period_range(protocol["source_start"], protocol["source_end"], freq="M").astype(str).tolist()
     data = data.sort_values("period").reset_index(drop=True)
     if data.period.tolist() != expected:
         raise ValueError("Expected one price row for every source month.")
     values = pd.to_numeric(data.price_cents_per_kwh, errors="raise")
-    if not (np.isfinite(values) & values.gt(0)).all():
+    if values.isna().any() or not (np.isfinite(values) & values.gt(0)).all():
         raise ValueError("Price outcomes must be positive and finite.")
     data["price_cents_per_kwh"] = values
     return data
@@ -132,9 +132,10 @@ def validate_predictions(predictions, data, partition, protocol):
     frame = predictions.copy()
     if frame.duplicated(["utility_id", "state", "model_id", "origin", "target_month"]).any():
         raise ValueError("Prediction export contains duplicate model-origin-target keys.")
-    if not frame.utility_id.eq(protocol["utility_id"]).all() or not frame.state.eq(protocol["state"]).all():
+    if (frame[["utility_id", "state"]].isna().any().any()
+            or not frame.utility_id.eq(protocol["utility_id"]).all() or not frame.state.eq(protocol["state"]).all()):
         raise ValueError("Prediction utility/state differs from the study.")
-    if not frame.protocol_sha256.eq(protocol_hash(protocol)).all():
+    if frame.protocol_sha256.isna().any() or not frame.protocol_sha256.eq(protocol_hash(protocol)).all():
         raise ValueError("Prediction protocol hash differs from the current evaluation rules.")
     for field in ("run_id", "model_id"):
         if not frame[field].map(lambda value: isinstance(value, str) and bool(value.strip())).all():
@@ -143,7 +144,7 @@ def validate_predictions(predictions, data, partition, protocol):
         raise ValueError("Each model must provide one run for a comparison.")
     for field in ("actual_price_cents_kwh", "predicted_price_cents_kwh", "horizon_months", "training_rows"):
         frame[field] = pd.to_numeric(frame[field], errors="raise")
-        if not np.isfinite(frame[field]).all():
+        if frame[field].isna().any() or not np.isfinite(frame[field]).all():
             raise ValueError(f"Nonfinite {field} in prediction export.")
     if not frame.horizon_months.eq(1).all():
         raise ValueError("Expected the declared one-month horizon.")

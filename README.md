@@ -162,6 +162,42 @@ Run the offline data pipeline checks:
 python -m unittest discover -s tests -v
 ```
 
+## Use it from a notebook
+
+All of the pipeline code lives in the `capstone` package, and every function has a unique name, so a notebook can call
+anything directly. The `scripts/` files only forward to it, so every command above still works.
+
+Install `requirements.txt` in `data400-eia`, then register its Jupyter kernel once:
+
+```bash
+python -m ipykernel install --user --name data400-eia --display-name "Python (data400-eia)"
+```
+
+In VS Code or Jupyter, select that kernel and run the notebook from top to bottom.
+
+```python
+import capstone as cap
+
+cap.protocol_timeline()                       # which months are used for what
+dev = cap.load_study_table("development")     # 2017 to 2021 only
+cap.run_exploration()                         # figures and tables
+procedure = cap.load_frozen_procedure(cap.PROCEDURE_PATH, cap.load_protocol())
+ridge = cap.run_frozen_forecasts()            # replay validation, calibration and test forecasts
+```
+
+Open [notebooks/capstone_walkthrough.ipynb](notebooks/capstone_walkthrough.ipynb) for the full sequence with
+readable tables and figures after each step. Modules: `sources` (downloads), `parsers`, `prices`, `study`
+(monthly tables), `annual` and `audit` (annual reconciliation), `forecasting` (release-date rules, baselines),
+`baselines`, `evaluation` (scoring), `explore`, `ridge`, `hourly` (grid demand) and `display` (readable output).
+
+The model is already frozen. Replaying it requires the approved study snapshot;
+a source mismatch stops execution. Ask Niloy for the captured sources or tables
+if a fresh download differs. Do not reselect settings or overwrite the procedure
+to bypass a check. Generated figures live under
+`data/processed/monthly/exploration/`; versioned forecasts and JSON metrics stay
+under `data/processed/monthly/`. These outputs are Git ignored, so notebook runs
+preserve a clean working tree.
+
 ## Project Structure
 
 ```text
@@ -169,7 +205,9 @@ data400-capstone/
 ├── data/
 │   ├── raw/             # Original downloaded data
 │   └── processed/       # Cleaned and formatted data
-├── scripts/             # Data collection and preparation scripts
+├── capstone/            # The code: one importable package (see below)
+├── scripts/             # Thin command-line wrappers around capstone/
+├── notebooks/           # capstone_walkthrough.ipynb: every step, with readable output
 ├── docs/                # Data quality reports
 ├── tests/               # Offline pipeline tests
 ├── .cache/eia/          # Local download caches (not committed)
@@ -194,10 +232,21 @@ tools are implemented. The study has 108 months, 324 station-month weather summa
 and nine years of separately labeled PJM context. The current BLS snapshot has a
 missing October 2025 CPI value with its source footnote preserved.
 
-Emerson's exploratory analysis, feature development, and model forecasts are the
-next inputs for the model comparison. The final evaluation uses the fixed procedure
-and identical test months. The earlier hourly pipeline remains available for
-grid-demand context.
+The Ridge stage is implemented in `capstone/ridge.py`, with exploratory figures from
+`capstone/explore.py` (run through `scripts/ridge_model.py` and `scripts/explore_development.py`). See the [Ridge model guide](docs/RIDGE_MODEL_GUIDE.md) for the
+features, the validation-only selection grid, the freeze check, and the scoring commands.
+The procedure was selected on 2021 validation and evaluated on all 24 months in
+2024–2025 using the captured historical snapshot and declared reporting delays.
+Final MAE is 0.693997 cents/kWh for Ridge, 0.852899 for seasonal naive and 0.907011
+for the last-released-price baseline. Package migration preserves the original
+selection, freeze date and forecasts; its provenance is recorded in
+`config/ridge_procedure.json`. The notebook saves validation, calibration and test
+reports alongside the immutable forecast run.
+
+Historical data-center analysis, household cost scenarios, and final report,
+presentation and poster interpretation remain team work. Data-center geography
+is unverified for a VA-only comparison, and associations do not establish a
+causal household surcharge. The earlier hourly pipeline remains grid context.
 
 ## References
 

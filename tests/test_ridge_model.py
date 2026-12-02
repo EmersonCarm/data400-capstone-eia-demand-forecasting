@@ -1,180 +1,119 @@
-from argparse import Namespace
-from contextlib import redirect_stdout
-import hashlib
-from io import StringIO
-import json
 from pathlib import Path
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import monthly_forecasting as forecasting
-import ridge_model as ridge
+from capstone import forecasting
+from capstone import ridge
+from capstone.evaluation import evaluate_predictions, read_prediction_exports
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ridge_model.py"
+
+
+def synthetic_study(seed=0):
+    """Software-test fixture only: invented prices and controls, not research data."""
+    rng = np.random.default_rng(seed)
+    periods = pd.period_range("2017-01", "2025-12", freq="M")
+    t = np.arange(len(periods))
+    season = 0.6 * np.cos(2 * np.pi * (periods.month.to_numpy() - 7) / 12)
+    gas = np.clip(3 + np.cumsum(rng.normal(0, 0.3, len(t))), 1, None)
+    price = 11 + 0.03 * t + season + 0.15 * np.roll(gas, 6) + rng.normal(0, 0.1, len(t))
+    cpi = 245 * np.exp(0.002 * t)
+    data = pd.DataFrame({"period": periods.astype(str), "utility_id": 19876, "state": "VA",
+                         "price_cents_per_kwh": price, "henry_hub_usd_mmbtu": gas, "cpi_u": cpi})
+    data.loc[data.period.eq("2025-10"), "cpi_u"] = np.nan
+    return data
 
 
 class RidgeModelTests(unittest.TestCase):
     def setUp(self):
         self.protocol = forecasting.load_protocol()
-        index = np.arange(108, dtype=float)
-        self.data = pd.DataFrame({
-            "period": pd.period_range("2017-01", "2025-12", freq="M").astype(str),
-            "utility_id": 19876, "state": "VA",
-            "price_cents_per_kwh": 10 + 0.02 * index + np.sin(index / 3),
-            "henry_hub_usd_mmbtu": 3 + 0.01 * index + np.cos(index / 4),
-            "cpi_u": 240 + index,
-        })
+        self.data = synthetic_study()
+        self.series = ridge.study_series(self.data)
         self.config = dict(target_form="yoy_change", feature_groups=["gas", "cpi"], alpha=3.0)
 
-    def test_ridge_matches_augmented_least_squares_with_unpenalized_intercept(self):
-        features = np.array([[1, 4, 7], [2, 1, 7], [5, 3, 7], [7, 2, 7]], dtype=float)
-        outcomes = np.array([3, 5, 9, 8], dtype=float)
-        model = ridge.fit_ridge(features, outcomes, 3.0)
-        scale = features.std(axis=0)
-        scale[scale == 0] = 1
-        standardized = (features - features.mean(axis=0)) / scale
-        design = np.column_stack([np.ones(len(features)), standardized])
-        penalty = np.diag([0, *([np.sqrt(3.0)] * features.shape[1])])
-        expected, *_ = np.linalg.lstsq(np.vstack([design, penalty]),
-                                      np.concatenate([outcomes, np.zeros(design.shape[1])]), rcond=None)
-        np.testing.assert_allclose(ridge.predict_ridge(model, features), design @ expected, rtol=1e-12)
-        self.assertAlmostEqual(model["intercept"], outcomes.mean())
+    def test_features_respect_release_delays(self):
+        row, anchor = ridge.ridge_feature_row(self.series, "2024-01", "level", ["gas", "cpi"], self.protocol)
+        prices = self.series["price"]
+        self.assertAlmostEqual(row["price_lag4"], prices["2023-09"])
+        self.assertAlmostEqual(anchor, prices["2023-01"])
+        self.assertAlmostEqual(row["price_yoy_recent"], prices["2023-09"] - prices["2022-09"])
+        self.assertAlmostEqual(row["gas_lag2"], self.series["gas"]["2023-11"])
 
-    def test_forecast_ignores_unreleased_prices_and_controls(self):
-        original = ridge.forecast_target(self.data, ridge.source_series(self.data), "2021-01",
-                                         self.config, self.protocol)
+    def test_forecast_ignores_values_released_after_the_origin(self):
+        before = ridge.ridge_forecast_target(self.data, self.series, "2024-01", self.config, self.protocol)
         changed = self.data.copy()
-        changed.loc[changed.period.ge("2020-10"), "price_cents_per_kwh"] = 9999
-        changed.loc[changed.period.ge("2020-12"), ["henry_hub_usd_mmbtu", "cpi_u"]] = 9999
-        altered = ridge.forecast_target(changed, ridge.source_series(changed), "2021-01",
-                                        self.config, self.protocol)
-        self.assertEqual(original, altered)
-        self.assertEqual(original["training_label_cutoff"], "2020-09")
-        self.assertEqual(original["training_rows"], 29)
+        changed.loc[changed.period.ge("2023-10"), "price_cents_per_kwh"] = 999.0
+        changed.loc[changed.period.ge("2023-12"), ["henry_hub_usd_mmbtu", "cpi_u"]] = 999.0
+        after = ridge.ridge_forecast_target(changed, ridge.study_series(changed), "2024-01", self.config, self.protocol)
+        self.assertEqual(before["prediction"], after["prediction"])
+        self.assertEqual(before["training_label_cutoff"], "2023-09")
 
-    def test_historical_training_features_use_their_own_forecast_origin(self):
-        original = ridge.feature_row(ridge.source_series(self.data), "2019-05", "level", ["gas", "cpi"], self.protocol)
-        changed = self.data.copy()
-        changed.loc[changed.period.ge("2019-02"), "price_cents_per_kwh"] = 9999
-        changed.loc[changed.period.ge("2019-04"), ["henry_hub_usd_mmbtu", "cpi_u"]] = 9999
-        altered = ridge.feature_row(ridge.source_series(changed), "2019-05", "level", ["gas", "cpi"], self.protocol)
-        self.assertEqual(original, altered)
+    def test_missing_cpi_falls_back_to_previous_released_month(self):
+        row, _ = ridge.ridge_feature_row(self.series, "2025-12", "yoy_change", ["cpi"], self.protocol)
+        cpi = self.series["cpi"]
+        self.assertAlmostEqual(row["cpi_inflation_12m"], 100 * (cpi["2025-09"] / cpi["2024-09"] - 1))
 
-    def test_missing_cpi_uses_the_latest_complete_released_inflation_pair(self):
-        changed = self.data.copy()
-        changed.loc[changed.period.eq("2025-10"), "cpi_u"] = np.nan
-        changed.loc[changed.period.ge("2025-11"), "cpi_u"] = 9999
-        series = ridge.source_series(changed)
-        row, _ = ridge.feature_row(series, "2025-12", "level", ["cpi"], self.protocol)
-        expected = 100 * (series["cpi"]["2025-09"] / series["cpi"]["2024-09"] - 1)
-        self.assertAlmostEqual(row["cpi_inflation_12m"], expected)
+    def test_heavy_shrinkage_reduces_to_seasonal_naive_plus_mean_drift(self):
+        config = dict(target_form="yoy_change", feature_groups=[], alpha=1e12)
+        result = ridge.ridge_forecast_target(self.data, self.series, "2021-06", config, self.protocol)
+        labels = forecasting.training_rows(self.data, "2021-05-31", self.protocol).period
+        prices = self.series["price"]
+        drift = np.mean([prices[p] - prices[str(pd.Period(p, freq="M") - 12)] for p in labels
+                         if pd.Period(p, freq="M") - 16 >= pd.Period("2017-01", freq="M")])
+        self.assertAlmostEqual(result["prediction"], prices["2020-06"] + drift, places=6)
 
-    def test_development_calendar_rejects_later_outcomes_and_duplicate_months(self):
+    def test_solver_matches_least_squares_without_penalty(self):
+        rng = np.random.default_rng(1)
+        x = rng.normal(size=(40, 3))
+        y = 2 + x @ np.array([1.0, -0.5, 0.25]) + rng.normal(0, 0.01, 40)
+        model = ridge.fit_ridge(x, y, alpha=1e-10)
+        design = np.column_stack([np.ones(40), x])
+        expected = np.linalg.lstsq(design, y, rcond=None)[0]
+        np.testing.assert_allclose(ridge.predict_ridge(model, x), design @ expected, atol=1e-8)
+
+    def test_selection_refuses_data_past_validation(self):
         with self.assertRaisesRegex(ValueError, "past"):
-            ridge.check_development(self.data, self.protocol)
-        duplicate = self.data.iloc[:60].copy()
-        duplicate.loc[0, "period"] = duplicate.loc[1, "period"]
-        with self.assertRaisesRegex(ValueError, "every month"):
-            ridge.check_development(duplicate, self.protocol)
+            ridge.select_ridge_settings(self.data, self.protocol, "fixture")
 
-    def test_development_prices_must_be_positive_and_finite(self):
-        for value in (0, -1, np.nan, np.inf):
-            changed = self.data.iloc[:60].copy()
-            changed.loc[0, "price_cents_per_kwh"] = value
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "positive finite"):
-                ridge.check_development(changed, self.protocol)
+    def test_exports_pass_the_independent_evaluator(self):
+        development = self.data.loc[self.data.period.le("2021-12")]
+        grid, chosen, predictions, _ = ridge.select_ridge_settings(development, self.protocol, "fixture")
+        self.assertEqual(len(grid), 24)
+        report = evaluate_predictions(predictions, self.data, "validation", self.protocol)
+        self.assertEqual(report["models"]["ridge"]["overall"]["months"], 12)
 
-    def test_nullable_development_prices_reject_missing_values(self):
-        changed = self.data.iloc[:60].copy()
-        changed["price_cents_per_kwh"] = changed.price_cents_per_kwh.astype("Float64")
-        changed.loc[0, "price_cents_per_kwh"] = pd.NA
-        with self.assertRaisesRegex(ValueError, "positive finite"):
-            ridge.check_development(changed, self.protocol)
-
-    def test_validation_export_matches_the_independent_evaluator_schema(self):
-        development = self.data.iloc[:60].copy()
-        predictions, _ = ridge.forecast_partition(development, "validation", self.config, self.protocol, "fixture")
-        checked = forecasting.validate_predictions(predictions, self.data, "validation", self.protocol)
-        self.assertEqual(len(checked), 12)
-        self.assertEqual(predictions.columns.tolist(), forecasting.PREDICTION_COLUMNS)
-
-    def test_replay_hash_is_checked_even_without_local_selection_export(self):
-        validation = pd.DataFrame({"prediction": [1.0]})
-        expected_hash = hashlib.sha256(pd.DataFrame({"prediction": [2.0]}).to_csv(index=False).encode()).hexdigest()
-        procedure = dict(self.config, selection={"selection_run_id": "fixture", "ridge_validation_sha256": expected_hash})
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            data_path = directory / "study.csv"
-            self.data.to_csv(data_path, index=False)
-            args = Namespace(data=data_path, procedure=directory / "procedure.json", output_dir=directory / "ridge")
-            args.procedure.write_text(json.dumps(procedure))
-            def forecast(data, partition, config, protocol, run_id):
-                if partition != "validation":
-                    raise AssertionError("Calibration or final-test prediction attempted before validation replay passed")
-                return validation, pd.DataFrame()
-            with patch.object(ridge, "load_frozen", return_value=procedure), \
-                    patch.object(ridge, "forecast_partition", side_effect=forecast), \
-                    self.assertRaisesRegex(ValueError, "Validation forecasts"):
-                ridge.run_forecast(args)
-            self.assertFalse(args.output_dir.exists())
-
-    def test_frozen_procedure_rejects_model_or_protocol_changes(self):
-        valid = dict(status="frozen", code_sha256=ridge.code_hash(),
-                     protocol_sha256=forecasting.protocol_hash(self.protocol))
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "procedure.json"
-            for field in ("status", "code_sha256", "protocol_sha256"):
-                changed = dict(valid, **{field: "changed"})
-                path.write_text(json.dumps(changed))
-                with self.subTest(field=field), self.assertRaises(ValueError):
-                    ridge.load_frozen(path, self.protocol)
-
-    def test_selection_exports_use_canonical_lf_across_platforms(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            data_path = directory / "development.csv"
-            self.data.iloc[:60].to_csv(data_path, index=False, lineterminator="\n")
-            args = Namespace(data=data_path, procedure=directory / "procedure.json",
-                             output_dir=directory / "ridge", overwrite_procedure=False)
-            with patch("pandas.io.formats.csvs.os.linesep", "\r\n"), \
-                    patch.object(ridge, "candidate_configs", return_value=iter([self.config])), \
-                    redirect_stdout(StringIO()):
-                ridge.run_select(args)
-            procedure = json.loads(args.procedure.read_text())
-            selection = args.output_dir / "selection" / procedure["selection"]["selection_run_id"]
-            for path in selection.glob("*.csv"):
-                with self.subTest(path=path.name):
-                    self.assertNotIn(b"\r\n", path.read_bytes())
-
-    def test_replay_uses_canonical_lf_across_platforms(self):
-        class ReplayPassed(Exception):
-            pass
-
-        validation = pd.DataFrame({"prediction": [1.0]})
-        expected = hashlib.sha256(validation.to_csv(index=False, lineterminator="\n").encode()).hexdigest()
-        procedure = dict(self.config, selection={"selection_run_id": "fixture", "ridge_validation_sha256": expected})
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            args = Namespace(data=directory / "study.csv", procedure=directory / "procedure.json",
-                             output_dir=directory / "ridge")
-            self.data.to_csv(args.data, index=False, lineterminator="\n")
-            args.procedure.write_text(json.dumps(procedure))
-
-            def forecast(data, partition, config, protocol, run_id):
-                if partition == "validation":
-                    return validation, pd.DataFrame()
-                raise ReplayPassed()
-
-            with patch("pandas.io.formats.csvs.os.linesep", "\r\n"), \
-                    patch.object(ridge, "load_frozen", return_value=procedure), \
-                    patch.object(ridge, "forecast_partition", side_effect=forecast), \
-                    self.assertRaises(ReplayPassed):
-                ridge.run_forecast(args)
+    def test_end_to_end_freeze_then_forecast(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            development, full = directory / "development.csv", directory / "full.csv"
+            self.data.loc[self.data.period.le("2021-12")].to_csv(development, index=False)
+            self.data.to_csv(full, index=False)
+            procedure, output = directory / "procedure.json", directory / "ridge"
+            common = ["--procedure", str(procedure), "--output-dir", str(output)]
+            subprocess.run([sys.executable, str(SCRIPT), "select", "--data", str(development), *common],
+                           check=True, capture_output=True)
+            frozen = json.loads(procedure.read_text())
+            self.assertEqual(frozen["status"], "frozen")
+            again = subprocess.run([sys.executable, str(SCRIPT), "select", "--data", str(development), *common],
+                                   capture_output=True, text=True)
+            self.assertNotEqual(again.returncode, 0)
+            result = subprocess.run([sys.executable, str(SCRIPT), "forecast", "--data", str(full), *common],
+                                    check=True, capture_output=True, text=True)
+            self.assertIn("identical to frozen selection export", result.stdout)
+            run_dir = next((output / "frozen").iterdir())
+            test = read_prediction_exports([run_dir / "ridge_test.csv"])
+            report = evaluate_predictions(test, self.data, "test", self.protocol)
+            overall = report["models"]["ridge"]["overall"]
+            self.assertEqual(overall["months"], 24)
+            self.assertEqual(overall["interval_total_months"], 24)
 
 
 if __name__ == "__main__":

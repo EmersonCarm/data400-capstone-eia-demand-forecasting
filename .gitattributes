@@ -1,2 +1,5 @@
-scripts/ridge_model.py text eol=lf
-config/ridge_procedure.json text eol=lf
+*.py text eol=lf
+*.ipynb text eol=lf
+config/*.json text eol=lf
+data/reference/*.csv text eol=lf
+data/reference/*.json text eol=lf

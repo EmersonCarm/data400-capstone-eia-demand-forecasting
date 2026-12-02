@@ -7,12 +7,12 @@ import io
 import json
 import os
 from pathlib import Path
-import runpy
-import shutil
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+
+from capstone.hourly import cli_pull_hourly_demand
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,9 +23,6 @@ class CollectorArgumentsTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.script = self.root / "scripts" / "pull_eia_sample.py"
-        self.script.parent.mkdir()
-        shutil.copyfile(ROOT / "scripts" / "pull_eia_sample.py", self.script)
         with (ROOT / "data/raw/pjm_2025_09_eia_long.csv").open(newline="") as source:
             self.records = list(csv.DictReader(source))
 
@@ -44,12 +41,11 @@ class CollectorArgumentsTests(unittest.TestCase):
         output = io.StringIO()
         with (
             patch.dict(os.environ, {"EIA_API_KEY": api_key}),
-            patch("sys.argv", [str(self.script), *arguments]),
             patch("requests.get", side_effect=responses) as request,
             contextlib.redirect_stdout(output),
         ):
             try:
-                runpy.run_path(str(self.script), run_name="__main__")
+                cli_pull_hourly_demand(list(arguments), root=self.root)
             except SystemExit as stopped:
                 if allow_exit:
                     raise
@@ -278,12 +274,11 @@ class CollectorArgumentsTests(unittest.TestCase):
                 with (
                     patch.dict(os.environ, {"EIA_API_KEY": "offline-test-key"}),
                     patch("requests.get", return_value=response) as request,
-                    patch("sys.argv", [str(self.script), *arguments]),
                     contextlib.redirect_stdout(io.StringIO()),
                     contextlib.redirect_stderr(io.StringIO()),
                     self.assertRaises(SystemExit) as stopped,
                 ):
-                    runpy.run_path(str(self.script), run_name="__main__")
+                    cli_pull_hourly_demand(list(arguments), root=self.root)
                 self.assertEqual(stopped.exception.code, 2)
                 request.assert_not_called()
                 self.assertFalse((self.root / "data").exists())

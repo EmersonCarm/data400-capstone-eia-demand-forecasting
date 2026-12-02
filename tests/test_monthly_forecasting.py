@@ -9,11 +9,10 @@ import unittest
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import monthly_forecasting as forecasting
-import evaluate_price_forecasts as evaluation
-from evaluate_price_forecasts import evaluate_predictions
+from capstone import forecasting
+from capstone.evaluation import evaluate_predictions
 
 
 class MonthlyForecastingTests(unittest.TestCase):
@@ -56,6 +55,35 @@ class MonthlyForecastingTests(unittest.TestCase):
         self.assertEqual(report["models"]["seasonal_naive"]["overall"]["mae_cents_per_kwh"], 12)
         with self.assertRaisesRegex(ValueError, "complete"):
             evaluate_predictions(predictions.iloc[1:], self.data, "validation", self.protocol)
+
+    def test_nullable_missing_forecasts_cannot_shorten_the_scoring_calendar(self):
+        base = forecasting.baseline_predictions(self.data, ["validation"], self.protocol, "fixture")
+        base = base.loc[base.model_id.eq("seasonal_naive")].reset_index(drop=True)
+        fields = {"actual_price_cents_kwh": "Float64", "predicted_price_cents_kwh": "Float64",
+                  "horizon_months": "Float64", "training_rows": "Float64", "utility_id": "Float64",
+                  "state": "string", "protocol_sha256": "string"}
+        for field, dtype in fields.items():
+            predictions = base.copy()
+            predictions[field] = predictions[field].astype(dtype)
+            predictions.loc[0, field] = pd.NA
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                evaluate_predictions(predictions, self.data, "validation", self.protocol)
+
+    def test_nullable_missing_source_identity_or_prices_are_rejected(self):
+        for field, dtype in {"price_cents_per_kwh": "Float64", "utility_id": "Float64", "state": "string"}.items():
+            changed = self.data.copy()
+            changed[field] = changed[field].astype(dtype)
+            changed.loc[0, field] = pd.NA
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                forecasting.validate_prices(changed, self.protocol)
+
+    def test_complete_nullable_forecasts_keep_the_same_scores(self):
+        predictions = forecasting.baseline_predictions(self.data, ["validation"], self.protocol, "fixture")
+        for field in ("actual_price_cents_kwh", "predicted_price_cents_kwh", "horizon_months", "training_rows"):
+            predictions[field] = predictions[field].astype("Float64")
+        report = evaluate_predictions(predictions, self.data, "validation", self.protocol)
+        self.assertEqual(report["models"]["last_released"]["overall"]["months"], 12)
+        self.assertEqual(report["models"]["last_released"]["overall"]["mae_cents_per_kwh"], 4)
 
     def test_evaluation_rejects_duplicates_wrong_truth_and_future_cutoffs(self):
         predictions = forecasting.baseline_predictions(self.data, ["validation"], self.protocol, "fixture")
@@ -111,7 +139,7 @@ class MonthlyForecastingTests(unittest.TestCase):
             directory = Path(temporary)
             baseline_path, ridge_path = directory / "baseline.csv", directory / "ridge.csv"
             self.data.to_csv(directory / "truth.csv", index=False)
-            command = [sys.executable, evaluation.__file__, "--data", str(directory / "truth.csv"),
+            command = [sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / "evaluate_price_forecasts.py"), "--data", str(directory / "truth.csv"),
                        "--predictions", str(baseline_path), str(ridge_path),
                        "--output", str(directory / "metrics.json")]
             baseline.to_csv(baseline_path, index=False)

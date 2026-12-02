@@ -11,7 +11,8 @@ from openpyxl import load_workbook
 import numpy as np
 import pandas as pd
 
-from build_dominion_monthly_prices import ROOT, STATE, UTILITY_ID
+from .paths import ROOT
+from .prices import STATE, UTILITY_ID
 
 
 REFERENCE_METADATA = ROOT / "data" / "reference" / "dominion_data_center_history_2026_09_29.json"
