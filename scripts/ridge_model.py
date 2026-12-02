@@ -207,7 +207,12 @@ def check_development(data, protocol):
     expected = pd.period_range(protocol["source_start"], last, freq="M").astype(str).tolist()
     if data.sort_values("period").period.tolist() != expected:
         raise ValueError("Development data must have one row for every month through validation.")
-    return data.sort_values("period").reset_index(drop=True)
+    data = data.sort_values("period").reset_index(drop=True).copy()
+    values = pd.to_numeric(data.price_cents_per_kwh, errors="raise")
+    if not (np.isfinite(values) & values.gt(0)).all():
+        raise ValueError("Development prices must be positive finite values.")
+    data["price_cents_per_kwh"] = values
+    return data
 
 
 def select(data, protocol, run_id):
@@ -320,15 +325,11 @@ def run_forecast(args):
                   alpha=procedure["alpha"])
     selection_id = procedure["selection"]["selection_run_id"]
     validation, _ = forecast_partition(data, "validation", config, protocol, selection_id)
-    saved = args.output_dir / "selection" / selection_id / "ridge_validation.csv"
-    if saved.exists():
-        if hashlib.sha256(validation.to_csv(index=False).encode()).hexdigest() != \
-                procedure["selection"]["ridge_validation_sha256"]:
-            raise ValueError("Validation forecasts from the full study differ from the frozen selection run; "
-                             "check for leakage or changed source data.")
-        validation_check = "identical to frozen selection export"
-    else:
-        validation_check = "selection export not present locally; not compared"
+    if hashlib.sha256(validation.to_csv(index=False).encode()).hexdigest() != \
+            procedure["selection"]["ridge_validation_sha256"]:
+        raise ValueError("Validation forecasts from the full study differ from the frozen selection run; "
+                         "check for leakage or changed source data.")
+    validation_check = "identical to frozen selection export"
     run_id = hashlib.sha256(args.data.read_bytes() + Path(args.procedure).read_bytes()
                             + json.dumps(protocol, sort_keys=True).encode()).hexdigest()[:16]
     calibration, calibration_coef = forecast_partition(data, "calibration", config, protocol, run_id)
