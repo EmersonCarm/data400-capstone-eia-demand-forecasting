@@ -26,10 +26,10 @@
     "seasonal_naive_validation_mae": 0.5226963677675697,
     "development_data_sha256": "a04094c7247faf4144aebb08a3f52edcc775eb435a5c1d605d2236043506306e",
     "validation_grid_sha256": "362903c7096b76267a30c6110d0b4b112e3417c1ee4f8fc163542a26c583d34a",
-    "ridge_validation_sha256": "359bfab19200b1d62827d7c71c6b2375e7730e421e3a6d6bfc54caca46c7b6e6",
-    "selection_run_id": "45eebd14ee092c80"
+    "ridge_validation_sha256": "eb1062dfcbdd3249f302939f87efaff28b37b5ea0fc3cdc2852b49d5e258dbce",
+    "selection_run_id": "02d5f6b3313936ac"
   },
   "protocol_sha256": "63e4ccefd8845d18f37bc8c843fe6cc65abcd750909c00b8b203a597683daaab",
-  "code_sha256": "8c9d387eb4bff894095f9d511eef06e55507aab6310fcf013684b479e0aa39a3",
-  "frozen_at": "2026-12-02T23:04:20Z"
+  "code_sha256": "eb385d6a0841a2f1ce0ad39dc399ae5115ff91f08ea51194c1a412969e50ea7a",
+  "frozen_at": "2026-12-02T23:08:52Z"
 }

@@ -209,7 +209,7 @@ def check_development(data, protocol):
         raise ValueError("Development data must have one row for every month through validation.")
     data = data.sort_values("period").reset_index(drop=True).copy()
     values = pd.to_numeric(data.price_cents_per_kwh, errors="raise")
-    if not (np.isfinite(values) & values.gt(0)).all():
+    if values.isna().any() or not (np.isfinite(values) & values.gt(0)).all():
         raise ValueError("Development prices must be positive finite values.")
     data["price_cents_per_kwh"] = values
     return data
@@ -264,9 +264,9 @@ def run_select(args):
                             + code_hash().encode()).hexdigest()[:16]
     grid, chosen, predictions, coefficients = select(data, protocol, run_id)
     best = grid.iloc[0]
-    outputs = {"validation_grid.csv": grid.to_csv(index=False).encode(),
-               "ridge_validation.csv": predictions.to_csv(index=False).encode(),
-               "validation_coefficients.csv": coefficients.to_csv(index=False).encode()}
+    outputs = {"validation_grid.csv": grid.to_csv(index=False, lineterminator="\n").encode(),
+               "ridge_validation.csv": predictions.to_csv(index=False, lineterminator="\n").encode(),
+               "validation_coefficients.csv": coefficients.to_csv(index=False, lineterminator="\n").encode()}
     procedure = dict(
         procedure_version=1, model_id=MODEL_ID, status="frozen",
         target_form=chosen["target_form"], feature_groups=chosen["feature_groups"], alpha=chosen["alpha"],
@@ -325,7 +325,7 @@ def run_forecast(args):
                   alpha=procedure["alpha"])
     selection_id = procedure["selection"]["selection_run_id"]
     validation, _ = forecast_partition(data, "validation", config, protocol, selection_id)
-    if hashlib.sha256(validation.to_csv(index=False).encode()).hexdigest() != \
+    if hashlib.sha256(validation.to_csv(index=False, lineterminator="\n").encode()).hexdigest() != \
             procedure["selection"]["ridge_validation_sha256"]:
         raise ValueError("Validation forecasts from the full study differ from the frozen selection run; "
                          "check for leakage or changed source data.")
@@ -339,9 +339,9 @@ def run_forecast(args):
     test["upper_bound"] = test.predicted_price_cents_kwh + radius
     for partition, frame in (("calibration", calibration), ("test", test)):
         validate_predictions(frame, data, partition, protocol)
-    outputs = {"ridge_calibration.csv": calibration.to_csv(index=False).encode(),
-               "ridge_test.csv": test.to_csv(index=False).encode(),
-               "coefficients.csv": pd.concat([calibration_coef, test_coef]).to_csv(index=False).encode(),
+    outputs = {"ridge_calibration.csv": calibration.to_csv(index=False, lineterminator="\n").encode(),
+               "ridge_test.csv": test.to_csv(index=False, lineterminator="\n").encode(),
+               "coefficients.csv": pd.concat([calibration_coef, test_coef]).to_csv(index=False, lineterminator="\n").encode(),
                "calibration_radii.json": (json.dumps({MODEL_ID: radius}, indent=2) + "\n").encode(),
                "procedure.json": Path(args.procedure).read_bytes()}
     manifest = dict(run_id=run_id, model_id=MODEL_ID, procedure_code_sha256=procedure["code_sha256"],

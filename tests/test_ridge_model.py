@@ -1,5 +1,7 @@
 from argparse import Namespace
+from contextlib import redirect_stdout
 import hashlib
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -87,6 +89,13 @@ class RidgeModelTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "positive finite"):
                 ridge.check_development(changed, self.protocol)
 
+    def test_nullable_development_prices_reject_missing_values(self):
+        changed = self.data.iloc[:60].copy()
+        changed["price_cents_per_kwh"] = changed.price_cents_per_kwh.astype("Float64")
+        changed.loc[0, "price_cents_per_kwh"] = pd.NA
+        with self.assertRaisesRegex(ValueError, "positive finite"):
+            ridge.check_development(changed, self.protocol)
+
     def test_validation_export_matches_the_independent_evaluator_schema(self):
         development = self.data.iloc[:60].copy()
         predictions, _ = ridge.forecast_partition(development, "validation", self.config, self.protocol, "fixture")
@@ -124,6 +133,48 @@ class RidgeModelTests(unittest.TestCase):
                 path.write_text(json.dumps(changed))
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     ridge.load_frozen(path, self.protocol)
+
+    def test_selection_exports_use_canonical_lf_across_platforms(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            data_path = directory / "development.csv"
+            self.data.iloc[:60].to_csv(data_path, index=False, lineterminator="\n")
+            args = Namespace(data=data_path, procedure=directory / "procedure.json",
+                             output_dir=directory / "ridge", overwrite_procedure=False)
+            with patch("pandas.io.formats.csvs.os.linesep", "\r\n"), \
+                    patch.object(ridge, "candidate_configs", return_value=iter([self.config])), \
+                    redirect_stdout(StringIO()):
+                ridge.run_select(args)
+            procedure = json.loads(args.procedure.read_text())
+            selection = args.output_dir / "selection" / procedure["selection"]["selection_run_id"]
+            for path in selection.glob("*.csv"):
+                with self.subTest(path=path.name):
+                    self.assertNotIn(b"\r\n", path.read_bytes())
+
+    def test_replay_uses_canonical_lf_across_platforms(self):
+        class ReplayPassed(Exception):
+            pass
+
+        validation = pd.DataFrame({"prediction": [1.0]})
+        expected = hashlib.sha256(validation.to_csv(index=False, lineterminator="\n").encode()).hexdigest()
+        procedure = dict(self.config, selection={"selection_run_id": "fixture", "ridge_validation_sha256": expected})
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            args = Namespace(data=directory / "study.csv", procedure=directory / "procedure.json",
+                             output_dir=directory / "ridge")
+            self.data.to_csv(args.data, index=False, lineterminator="\n")
+            args.procedure.write_text(json.dumps(procedure))
+
+            def forecast(data, partition, config, protocol, run_id):
+                if partition == "validation":
+                    return validation, pd.DataFrame()
+                raise ReplayPassed()
+
+            with patch("pandas.io.formats.csvs.os.linesep", "\r\n"), \
+                    patch.object(ridge, "load_frozen", return_value=procedure), \
+                    patch.object(ridge, "forecast_partition", side_effect=forecast), \
+                    self.assertRaises(ReplayPassed):
+                ridge.run_forecast(args)
 
 
 if __name__ == "__main__":
