@@ -1,0 +1,40 @@
+{
+  "months": 60,
+  "first_period": "2017-01",
+  "last_period": "2021-12",
+  "monthly_price_cents_per_kwh": {
+    "count": 60.0,
+    "mean": 11.9737,
+    "std": 0.618,
+    "min": 10.1856,
+    "25%": 11.5228,
+    "50%": 12.0673,
+    "75%": 12.444,
+    "max": 13.2187
+  },
+  "mean_price_by_calendar_month": {
+    "1": 11.0587,
+    "2": 11.4928,
+    "3": 11.7916,
+    "4": 12.3442,
+    "5": 12.2226,
+    "6": 12.4115,
+    "7": 12.4967,
+    "8": 12.6451,
+    "9": 12.0987,
+    "10": 12.1495,
+    "11": 11.5963,
+    "12": 11.3766
+  },
+  "price_usage_correlation": -0.2458,
+  "lagged_input_correlations_with_yoy_change": {
+    "price_yoy_recent_lag4": 0.2356,
+    "gas_lag2": 0.0945,
+    "gas_change_12m_lag2": -0.0577,
+    "cpi_inflation_12m_lag2": 0.236
+  },
+  "lagged_correlation_rows": 44,
+  "missing_values": {
+    "cpi_note": 60
+  }
+}
