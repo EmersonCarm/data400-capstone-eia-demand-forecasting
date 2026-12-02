@@ -1,0 +1,35 @@
+{
+  "procedure_version": 1,
+  "model_id": "ridge",
+  "status": "frozen",
+  "target_form": "yoy_change",
+  "feature_groups": [
+    "cpi"
+  ],
+  "alpha": 30.0,
+  "features": [
+    "price_yoy_recent",
+    "cpi_inflation_12m"
+  ],
+  "horizon_months": 1,
+  "refit": "Refit at every monthly origin on all release-eligible labels from the protocol training_start; labels whose features are incomplete (early months lacking 16 months of price history) are dropped.",
+  "preprocessing": "Features z-scored with mean and standard deviation of that origin's training rows; unpenalized intercept; closed-form Ridge solve.",
+  "cpi_missing_rule": "Use 12-month inflation from the latest released month with both values present; no interpolation.",
+  "interval": "Fixed radius = protocol order statistic of the 12 absolute calibration errors (as of 2023-12-31); test bounds are forecast plus or minus that radius.",
+  "negative_forecast_rule": "No clipping. Negative forecasts or bounds are reported as produced.",
+  "selection": {
+    "criterion": "validation MAE over 12 targets in 2021-01 to 2021-12",
+    "tie_break": "fewer features, then larger alpha",
+    "candidates": 24,
+    "chosen_config": "yoy_change|price+cpi|alpha=30",
+    "validation_mae": 0.45659134846110233,
+    "seasonal_naive_validation_mae": 0.5226963677675697,
+    "development_data_sha256": "a04094c7247faf4144aebb08a3f52edcc775eb435a5c1d605d2236043506306e",
+    "validation_grid_sha256": "362903c7096b76267a30c6110d0b4b112e3417c1ee4f8fc163542a26c583d34a",
+    "ridge_validation_sha256": "359bfab19200b1d62827d7c71c6b2375e7730e421e3a6d6bfc54caca46c7b6e6",
+    "selection_run_id": "45eebd14ee092c80"
+  },
+  "protocol_sha256": "63e4ccefd8845d18f37bc8c843fe6cc65abcd750909c00b8b203a597683daaab",
+  "code_sha256": "8c9d387eb4bff894095f9d511eef06e55507aab6310fcf013684b479e0aa39a3",
+  "frozen_at": "2026-12-02T23:04:20Z"
+}
