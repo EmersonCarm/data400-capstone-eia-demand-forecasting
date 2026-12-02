@@ -134,10 +134,10 @@ observation is September 2023. The most recent controls are November 2023 under
 the one-month assumption. At the first validation origin, December 31, 2020, only
 33 fitting labels from January 2018–September 2020 are eligible.
 
-Emerson can import these functions after adding `scripts/` to the Python path.
+These functions live in the `capstone` package (`capstone/forecasting.py`), so they can be imported from the repository root or a notebook.
 
 ```python
-from monthly_forecasting import load_protocol, training_rows, require_available
+from capstone import load_protocol, training_rows, require_available
 
 protocol = load_protocol()
 eligible = training_rows(data, "2023-12-31", protocol)
@@ -184,7 +184,7 @@ Each forecast export has these columns. Emerson's model supplies the same fields
 | `training_label_cutoff` | Latest fitting label used, in `YYYY-MM`; fixed baselines record the latest eligible history month |
 | `training_rows` | Number of fitting labels used; fixed baselines record the available fitting-history count |
 | `run_id` | One nonempty run identifier per model in a comparison |
-| `protocol_sha256` | `protocol_hash(load_protocol())` from `monthly_forecasting` |
+| `protocol_sha256` | `protocol_hash(load_protocol())` from `capstone` |
 
 The export must contain every target month for the chosen partition exactly once
 per model. Duplicate keys, a future label cutoff, an incorrect origin, nonfinite

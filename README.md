@@ -162,6 +162,26 @@ Run the offline data pipeline checks:
 python -m unittest discover -s tests -v
 ```
 
+## Use it from a notebook
+
+All of the pipeline code lives in the `capstone` package, and every function has a unique name, so a notebook can call
+anything directly. The `scripts/` files only forward to it, so every command above still works.
+
+```python
+import capstone as cap
+
+cap.protocol_timeline()                       # which months are used for what
+dev = cap.load_study_table("development")     # 2017 to 2021 only
+cap.run_exploration()                         # figures and tables
+cap.freeze_ridge_procedure()                  # choose and lock the Ridge settings (once)
+ridge = cap.run_frozen_forecasts()            # calibration and test forecasts
+```
+
+Open [notebooks/capstone_walkthrough.ipynb](notebooks/capstone_walkthrough.ipynb) for the full sequence with
+readable tables and figures after each step. Modules: `sources` (downloads), `parsers`, `prices`, `study`
+(monthly tables), `annual` and `audit` (annual reconciliation), `forecasting` (release-date rules, baselines),
+`baselines`, `evaluation` (scoring), `explore`, `ridge`, `hourly` (grid demand) and `display` (readable output).
+
 ## Project Structure
 
 ```text
@@ -169,7 +189,9 @@ data400-capstone/
 ├── data/
 │   ├── raw/             # Original downloaded data
 │   └── processed/       # Cleaned and formatted data
-├── scripts/             # Data collection and preparation scripts
+├── capstone/            # The code: one importable package (see below)
+├── scripts/             # Thin command-line wrappers around capstone/
+├── notebooks/           # capstone_walkthrough.ipynb: every step, with readable output
 ├── docs/                # Data quality reports
 ├── tests/               # Offline pipeline tests
 ├── .cache/eia/          # Local download caches (not committed)
@@ -194,8 +216,10 @@ tools are implemented. The study has 108 months, 324 station-month weather summa
 and nine years of separately labeled PJM context. The current BLS snapshot has a
 missing October 2025 CPI value with its source footnote preserved.
 
-Emerson's exploratory analysis, feature development, and model forecasts are the
-next inputs for the model comparison. The final evaluation uses the fixed procedure
+The Ridge stage is implemented in `capstone/ridge.py`, with exploratory figures from
+`capstone/explore.py` (run through `scripts/ridge_model.py` and `scripts/explore_development.py`). See the [Ridge model guide](docs/RIDGE_MODEL_GUIDE.md) for the
+features, the validation-only selection grid, the freeze check, and the scoring commands.
+It has been tested on synthetic data and has not yet been run on the study data. The final evaluation uses the fixed procedure
 and identical test months. The earlier hourly pipeline remains available for
 grid-demand context.
 

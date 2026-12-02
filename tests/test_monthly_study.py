@@ -9,10 +9,9 @@ from unittest.mock import Mock
 import pandas as pd
 import requests
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import build_monthly_study as study
-import pull_monthly_sources as sources
+from capstone import sources, study
 
 
 class MonthlyStudyTests(unittest.TestCase):
@@ -100,7 +99,7 @@ class MonthlyStudyTests(unittest.TestCase):
                 sources.collect_sources(directory, [spec], session)
 
     def test_http_200_error_payload_cannot_replace_a_usable_weather_manifest(self):
-        spec = next(item for item in sources.source_requests() if item["id"] == "weather_USW00093738")
+        spec = next(item for item in sources.monthly_source_requests() if item["id"] == "weather_USW00093738")
         response = requests.Response()
         response.status_code = 200
         response._content = json.dumps(self.weather()).encode()
@@ -118,7 +117,7 @@ class MonthlyStudyTests(unittest.TestCase):
                     self.assertEqual((directory / "manifest.json").read_bytes(), original)
 
     def test_http_200_bls_response_requires_the_requested_series(self):
-        spec = next(item for item in sources.source_requests() if item["id"] == "cpi")
+        spec = next(item for item in sources.monthly_source_requests() if item["id"] == "cpi")
         response = requests.Response()
         response.status_code = 200
         response._content = b'{"status":"REQUEST_SUCCEEDED","Results":{"series":[]}}'

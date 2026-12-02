@@ -9,11 +9,10 @@ import unittest
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import monthly_forecasting as forecasting
-import evaluate_price_forecasts as evaluation
-from evaluate_price_forecasts import evaluate_predictions
+from capstone import forecasting
+from capstone.evaluation import evaluate_predictions
 
 
 class MonthlyForecastingTests(unittest.TestCase):
@@ -111,7 +110,7 @@ class MonthlyForecastingTests(unittest.TestCase):
             directory = Path(temporary)
             baseline_path, ridge_path = directory / "baseline.csv", directory / "ridge.csv"
             self.data.to_csv(directory / "truth.csv", index=False)
-            command = [sys.executable, evaluation.__file__, "--data", str(directory / "truth.csv"),
+            command = [sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / "evaluate_price_forecasts.py"), "--data", str(directory / "truth.csv"),
                        "--predictions", str(baseline_path), str(ridge_path),
                        "--output", str(directory / "metrics.json")]
             baseline.to_csv(baseline_path, index=False)

@@ -11,12 +11,12 @@ from zipfile import ZipFile
 from openpyxl import Workbook
 import requests
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import annual_context as annual
-import pull_annual_sources as collector
-import pull_monthly_sources as source_cache
-from pull_monthly_sources import collect_sources
+from capstone import annual
+from capstone import sources as collector
+from capstone import sources as source_cache
+from capstone.sources import collect_sources
 
 
 class AnnualContextTests(unittest.TestCase):
@@ -92,7 +92,7 @@ class AnnualContextTests(unittest.TestCase):
                 annual.read_data_center_history(path, metadata=metadata)
 
     def test_invalid_zip_refresh_keeps_prior_manifest_readable(self):
-        spec = next(item for item in collector.source_requests() if item["id"] == "annual_2023")
+        spec = next(item for item in collector.annual_source_requests() if item["id"] == "annual_2023")
         session = Mock()
         response = requests.Response()
         response.status_code = 200
@@ -100,15 +100,15 @@ class AnnualContextTests(unittest.TestCase):
             directory = Path(temporary)
             response._content = self.archive(directory).read_bytes()
             session.request.return_value = response
-            first = collect_sources(directory, [spec], session, validator=collector.validate_snapshot)
+            first = collect_sources(directory, [spec], session, validator=collector.validate_annual_snapshot)
             response._content = b"<html>maintenance</html>"
             with self.assertRaises(ValueError):
-                collect_sources(directory, [spec], session, refresh=True, validator=collector.validate_snapshot)
+                collect_sources(directory, [spec], session, refresh=True, validator=collector.validate_annual_snapshot)
             session.request.side_effect = AssertionError("Cache replay must be offline")
-            self.assertEqual(collect_sources(directory, [spec], session, validator=collector.validate_snapshot), first)
+            self.assertEqual(collect_sources(directory, [spec], session, validator=collector.validate_annual_snapshot), first)
 
     def test_cached_collection_rechecks_the_current_chart_transcription(self):
-        spec = next(item for item in collector.source_requests() if item["id"] == "dominion_data_centers")
+        spec = next(item for item in collector.annual_source_requests() if item["id"] == "dominion_data_centers")
         response = requests.Response()
         response.status_code = 200
         response._content = b"%PDF-1.7\nfixture"
@@ -123,12 +123,12 @@ class AnnualContextTests(unittest.TestCase):
             metadata_path = directory / "reference.json"
             metadata_path.write_text(json.dumps(metadata))
             with patch.object(annual, "REFERENCE_METADATA", metadata_path):
-                collect_sources(directory, [spec], session, validator=collector.validate_snapshot)
+                collect_sources(directory, [spec], session, validator=collector.validate_annual_snapshot)
                 metadata["transcription_sha256"] = "0" * 64
                 metadata_path.write_text(json.dumps(metadata))
                 session.request.side_effect = AssertionError("Cache replay must remain offline")
                 with self.assertRaisesRegex(ValueError, "transcription checksum"):
-                    collect_sources(directory, [spec], session, validator=collector.validate_snapshot)
+                    collect_sources(directory, [spec], session, validator=collector.validate_annual_snapshot)
 
     def test_manifest_data_and_hash_come_from_the_same_snapshot(self):
         first = b'{"schema_version":1,"sources":[],"edition":"first"}'

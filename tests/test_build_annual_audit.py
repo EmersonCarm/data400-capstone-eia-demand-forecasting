@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import build_annual_audit as audit
+from capstone import audit
 
 
 class AnnualAuditTests(unittest.TestCase):
@@ -67,7 +67,7 @@ class AnnualAuditTests(unittest.TestCase):
         history = pd.DataFrame({"year": [2025], "value_mw": [4237]})
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            generation = audit.publish_audit(annual, reconciliation, history, {}, directory)
+            generation = audit.publish_annual_audit(annual, reconciliation, history, {}, directory)
             previous_receipt = (directory / "current.json").read_bytes()
             previous_csv = (generation / "eia_monthly_annual_reconciliation.csv").read_bytes()
             changed = reconciliation.copy()
@@ -80,7 +80,7 @@ class AnnualAuditTests(unittest.TestCase):
                 return original_write(path, content)
 
             with patch.object(Path, "write_bytes", write_bytes), self.assertRaises(OSError):
-                audit.publish_audit(annual, changed, history, {}, directory)
+                audit.publish_annual_audit(annual, changed, history, {}, directory)
             self.assertEqual((directory / "current.json").read_bytes(), previous_receipt)
             self.assertEqual((generation / "eia_monthly_annual_reconciliation.csv").read_bytes(), previous_csv)
             report = json.loads((generation / "audit.json").read_text())
