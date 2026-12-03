@@ -31,7 +31,7 @@ processing pipeline. Publish complete cache files through atomic replacement.
 ## Task 1: Complete caching and documentation
 
 **Files:** Modify `scripts/pull_eia_sample.py`, `tests/test_pull_eia_sample.py`,
-`README.md`, `.gitignore`; create `.env.example` and `ai_use_disclosure.md`.
+`README.md`, `.gitignore`; create `.env.example`.
 
 **Interfaces:** Existing `--ba`, `--start`, and `--end`; new `--refresh` bypasses
 cache reuse. Cache helpers consume a Path and a credential-free request identity;
@@ -40,7 +40,7 @@ the reader returns data records and the writer accepts complete validated record
 - [x] Add failing offline checks for reuse, refresh, isolation, corrupt caches,
   failed refresh preservation, and exclusion of credentials.
 - [x] Implement validated cache loading and atomic cache replacement.
-- [x] Update setup, output/cache behavior, local data exclusions, and disclosure.
+- [x] Update setup, output/cache behavior, and local data exclusions.
 - [x] Run the complete offline suite and one isolated live/cache check.
 - [x] Obtain independent review and resolve material findings.
 - [x] Verify the selected diff and prepare it for the first PR.
