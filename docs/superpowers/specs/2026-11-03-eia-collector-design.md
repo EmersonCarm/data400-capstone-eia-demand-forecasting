@@ -23,7 +23,7 @@ measurements remain missing and appear in the quality report.
 
 Keep a single collector script and use the existing dependencies. Keep generated
 downloads and caches local; retain the committed sample in Git. Add offline tests,
-setup instructions, and an accurate AI-use disclosure. Multi-region consolidation,
+setup instructions. Multi-region consolidation,
 Parquet, imputation policy, modeling, and evaluation belong to subsequent tasks.
 
 ## Validation

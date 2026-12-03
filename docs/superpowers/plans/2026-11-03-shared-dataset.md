@@ -30,7 +30,7 @@ missing-measurement log and quality report, and stages output files before repla
 
 Files: create `scripts/build_shared_dataset.py`, `tests/test_build_shared_dataset.py`,
 `docs/DATA_DICTIONARY.md`, and `docs/DATASET_HANDOFF.md`; update requirements,
-README, and AI-use disclosure.
+README.
 
 Interface: build_dataset(input_dir, regions, start, end) returns a DataFrame, a
 missing-measurement DataFrame, and a quality dict. write_outputs(data, missing,
