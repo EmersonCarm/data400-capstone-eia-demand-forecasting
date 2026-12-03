@@ -162,8 +162,10 @@ class CollectorArgumentsTests(unittest.TestCase):
             "docs/sample_quality.json",
         ):
             with self.subTest(filename=filename):
+                expected = ROOT / ("tests/fixtures/pjm_2025_09_quality.json"
+                                   if filename == "docs/sample_quality.json" else filename)
                 self.assertEqual(
-                    (self.root / filename).read_bytes(), (ROOT / filename).read_bytes()
+                    (self.root / filename).read_bytes(), expected.read_bytes()
                 )
 
     def test_custom_region_and_hours_control_request_and_outputs(self):

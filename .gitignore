@@ -34,4 +34,3 @@ data/raw/*
 data/processed/*
 !data/processed/pjm_2025_09_hourly.csv
 docs/*_quality.json
-!docs/sample_quality.json
