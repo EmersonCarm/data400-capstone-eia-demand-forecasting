@@ -199,7 +199,6 @@ data400-capstone/
 ├── .env.example         # Placeholder configuration
 ├── .gitignore
 ├── requirements.txt
-├── ai_use_disclosure.md
 └── README.md
 ```
 
