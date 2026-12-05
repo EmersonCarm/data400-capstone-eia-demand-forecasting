@@ -2,9 +2,6 @@
 
 from pathlib import Path
 
-import numpy as np
-
-
 def make_historical_figures(monthly, annual, history, pjm, scenarios, output_dir, keep_open=False):
     """Save four publication-sized PNGs; CPI gaps and provider scope stay visible."""
     import matplotlib.pyplot as plt
@@ -66,7 +63,7 @@ def make_historical_figures(monthly, annual, history, pjm, scenarios, output_dir
         fig, ax = plt.subplots(figsize=(9, 4.7))
         ax.axis("off")
         ax.set_title("Illustrative monthly electricity expenditure changes", pad=25)
-        cells = [[f"${value:+,.2f}" for value in row] for row in matrix.to_numpy()]
+        cells = [[f"{'-' if value < 0 else '+'}${abs(value):,.2f}" for value in row] for row in matrix.to_numpy()]
         table = ax.table(cellText=cells, rowLabels=[f"{value:,.0f} kWh" for value in matrix.index],
                          colLabels=[f"{value:+g} cents/kWh" for value in matrix.columns],
                          cellLoc="center", rowLoc="center", bbox=(0.13, 0.20, 0.85, 0.70))

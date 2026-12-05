@@ -178,6 +178,7 @@ def run_historical_case_study(data_path=MONTHLY_DIR / "study_monthly.csv", sourc
                               test_report_path=MONTHLY_DIR / "ridge" / "test_metrics.json", keep_open=False):
     """Publish the case study using verified inputs, fixed forecasts and immutable output runs."""
     from .history_figures import make_historical_figures
+    from .history_documents import write_historical_documents
 
     data_path, source_dir, output_dir = Path(data_path), Path(source_dir), Path(output_dir)
     procedure = verify_historical_snapshot(data_path)
@@ -204,7 +205,8 @@ def run_historical_case_study(data_path=MONTHLY_DIR / "study_monthly.csv", sourc
         annual_price_source="Sum of monthly EIA-861M residential revenue / sum of sales; annual EIA-861 retained as sensitivity",
         scenario_assumption="Fixed monthly kWh and specified cents/kWh change; annual totals assume twelve identical months. No facility effect, fixed charges or taxes estimated.")
     scenarios = household_cost_scenarios()
-    runtime = dict(runtime_metadata(), platform=platform.platform(), matplotlib=version("matplotlib"))
+    runtime = dict(runtime_metadata(), platform=platform.platform(), matplotlib=version("matplotlib"),
+                   reportlab=version("reportlab"))
     inputs = dict(study=file_sha256(data_path), quality=file_sha256(quality_path),
                   pjm=file_sha256(pjm_path), test_report=file_sha256(test_report_path),
                   annual_manifest=audit["annual_manifest_sha256"],
@@ -225,6 +227,7 @@ def run_historical_case_study(data_path=MONTHLY_DIR / "study_monthly.csv", sourc
         for name, record in [("historical_summary.json", summary), ("test_comparison.json", comparison)]:
             (staging / name).write_text(json.dumps(record, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         figures = make_historical_figures(data, annual, history, pjm, scenarios, staging, keep_open=keep_open)
+        documents = write_historical_documents(annual, summary, scenarios, figures, comparison, staging)
         hashes = {path.name: file_sha256(path) for path in staging.iterdir() if path.is_file()}
         manifest = dict(run_id=run_id, **identity, frozen_at=procedure["frozen_at"],
                         scope=summary["interpretation"], output_sha256=hashes)
@@ -238,6 +241,7 @@ def run_historical_case_study(data_path=MONTHLY_DIR / "study_monthly.csv", sourc
     atomic_write(output_dir / "current.json", (json.dumps(dict(run_id=run_id, directory=f"runs/{run_id}"), indent=2) + "\n").encode())
     return dict(annual=annual, history=history, pjm=pjm, scenarios=scenarios, summary=summary,
                 test_report=comparison, figures={name: destination / path.name for name, path in figures.items()},
+                documents={name: destination / path.name for name, path in documents.items()},
                 output_dir=destination, run_id=run_id)
 
 

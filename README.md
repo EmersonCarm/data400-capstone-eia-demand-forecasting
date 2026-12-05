@@ -75,6 +75,19 @@ when running one step without opening the notebook. The notebook also scores
 the forecasts and saves charts, predictions and comparison reports under
 `data/processed/monthly/`. Downloaded data and generated outputs stay local.
 
+The notebook also builds the historical case study and household scenarios.
+It saves annual tables, four figures, editable report text, a report PDF and a
+36 x 24-inch poster draft under `data/processed/monthly/historical/`. For a terminal
+run after scoring the model:
+
+```bash
+python scripts/pull_annual_sources.py
+python scripts/build_historical_case_study.py --test-report RIDGE_RUN/evaluation/test_metrics.json
+```
+
+Replace `RIDGE_RUN` with the run directory printed by the notebook. Generated
+materials stay local; the code to reproduce them is included in the repository.
+
 ## Model and evaluation
 
 The Ridge regression model uses recent released price changes and inflation to
@@ -128,9 +141,16 @@ separate from the monthly price model.
 
 ## Current progress
 
-The monthly data pipeline, notebook, Ridge model, baselines and forecast evaluation
-are implemented. Remaining work includes the historical data-center comparison,
-household cost scenarios, and the final report, presentation and poster.
+The data pipeline, notebook, Ridge model, baselines and forecast evaluation are
+implemented. The historical case study and household scenarios now produce tables,
+figures, report text and a poster draft. In the captured data, nominal annual price
+rose about 30% from 2017 to 2025; the last complete real-price comparison fell
+about 5.7% from 2017 to 2024. These are different comparison periods. The separate
+annual EIA source gives about 31.9% nominal growth, with the source discrepancy retained.
+
+The team still needs to review the drafts, assemble the complete final report,
+and prepare the presentation. The poster draft should be checked against the
+course's required print size before printing.
 
 Run the tests with:
 

@@ -3,9 +3,11 @@
 from pathlib import Path
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -181,6 +183,40 @@ class HistoricalProvenanceTests(unittest.TestCase):
         for frame in [duplicate, wrong_provider, bad_value]:
             with self.assertRaises(ValueError):
                 history.validate_historical_pjm(frame)
+
+
+class HistoricalDocumentTests(unittest.TestCase):
+    def test_exported_pdfs_are_identical_across_clock_and_staging_directory_changes(self):
+        from PIL import Image
+        from capstone.history_documents import write_historical_documents
+
+        data = historical_fixture()
+        data.loc[data.period.eq("2025-10"), "cpi_u"] = np.nan
+        annual = history.annual_case_table(data)
+        demand = pd.DataFrame([dict(year=year, measure="billing_demand", value_mw=100 * (year - 2012))
+                               for year in range(2013, 2026)])
+        pjm = pd.DataFrame([dict(year=year, historical_july_peak_mw=100) for year in range(2017, 2026)])
+        summary = history.summarize_case(annual, demand, pjm)
+        summary.update(reported_annual_price_change_pct=31.9, maximum_revenue_source_difference_pct=1.37)
+        report = {"models": {key: {"overall": {"mae_cents_per_kwh": mae, "rmse_cents_per_kwh": mae + 0.1}}
+                             for key, mae in [("ridge", 0.7), ("seasonal_naive", 0.85), ("last_released", 0.9)]}}
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {"SOURCE_DATE_EPOCH": ""}):
+            root = Path(temporary)
+            results = []
+            for i, timestamp in enumerate([1704067200, 1735689600]):
+                output = root / str(i)
+                output.mkdir()
+                figures = {}
+                for name in ["annual_prices", "residential_usage", "data_center_context", "household_scenarios"]:
+                    path = output / (name + ".png")
+                    Image.new("RGB", (900, 740 if name == "data_center_context" else 470), "white").save(path)
+                    figures[name] = path
+                with patch("reportlab.lib.utils.time.time", return_value=timestamp):
+                    written = write_historical_documents(annual, summary, history.household_cost_scenarios(),
+                                                         figures, report, output)
+                results.append({key: path.read_bytes() for key, path in written.items()})
+            self.assertEqual(results[0]["report_pdf"], results[1]["report_pdf"])
+            self.assertEqual(results[0]["poster_pdf"], results[1]["poster_pdf"])
 
 
 if __name__ == "__main__":
