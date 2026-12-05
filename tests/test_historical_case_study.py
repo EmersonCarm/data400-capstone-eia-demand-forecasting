@@ -1,7 +1,10 @@
 """Guard the historical study's units, weighting, missing data and scenario arithmetic."""
 
 from pathlib import Path
+import hashlib
+import json
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -10,6 +13,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from capstone import history
+from capstone.evaluation import evaluate_prediction_files
+from capstone.forecasting import baseline_predictions, load_protocol
+from capstone.paths import PROCEDURE_PATH
 
 
 def historical_fixture():
@@ -115,6 +121,66 @@ class HouseholdScenarioTests(unittest.TestCase):
         for usage, changes in cases:
             with self.subTest(usage=usage, changes=changes), self.assertRaises(ValueError):
                 history.household_cost_scenarios(usage, changes)
+
+
+class HistoricalProvenanceTests(unittest.TestCase):
+    def test_full_window_analysis_requires_a_frozen_matching_snapshot(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            data_path = directory / "study.csv"
+            historical_fixture().to_csv(data_path, index=False)
+            record = json.loads(PROCEDURE_PATH.read_text())
+            record["full_study_sha256_lf"] = hashlib.sha256(data_path.read_bytes()).hexdigest()
+            procedure_path = directory / "procedure.json"
+            procedure_path.write_text(json.dumps(record))
+            result = history.verify_historical_snapshot(data_path, procedure_path)
+            self.assertEqual(result["status"], "frozen")
+            data_path.write_bytes(data_path.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "snapshot"):
+                history.verify_historical_snapshot(data_path, procedure_path)
+            record["status"] = "draft"
+            procedure_path.write_text(json.dumps(record))
+            with self.assertRaises(ValueError):
+                history.verify_historical_snapshot(data_path, procedure_path)
+
+    def test_report_is_rescored_and_tampered_metrics_or_exports_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            data = historical_fixture()
+            data_path = directory / "study.csv"
+            data.to_csv(data_path, index=False)
+            base = baseline_predictions(data, ["test"], load_protocol(), "scenario-test")
+            ridge = base.loc[base.model_id.eq("seasonal_naive")].copy()
+            ridge["model_id"] = "ridge"
+            forecasts = directory / "forecasts.csv"
+            pd.concat([base, ridge], ignore_index=True).to_csv(forecasts, index=False)
+            report_path = directory / "test.json"
+            saved = evaluate_prediction_files([forecasts], data_path, "test", report_path)
+            checked = history.verify_historical_test_report(report_path, data_path)
+            self.assertEqual(checked["models"], saved["models"])
+            saved["models"]["ridge"]["overall"]["mae_cents_per_kwh"] += 10
+            report_path.write_text(json.dumps(saved))
+            with self.assertRaisesRegex(ValueError, "scores"):
+                history.verify_historical_test_report(report_path, data_path)
+            evaluate_prediction_files([forecasts], data_path, "test", report_path)
+            forecasts.write_bytes(forecasts.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                history.verify_historical_test_report(report_path, data_path)
+
+    def test_pjm_context_rejects_duplicate_years_or_changed_population_labels(self):
+        data = pd.DataFrame([dict(year=year, zone="DOM Energy", metric="Historical July Peak",
+                                  provider="Dominion Energy", historical_july_peak_mw=100,
+                                  geographic_mapping="context_only_unverified_utility_crosswalk")
+                             for year in range(2017, 2026)])
+        self.assertEqual(len(history.validate_historical_pjm(data)), 9)
+        duplicate = pd.concat([data, data.iloc[:1]])
+        wrong_provider = data.copy()
+        wrong_provider.loc[0, "provider"] = "Other utility"
+        bad_value = data.copy()
+        bad_value.loc[0, "historical_july_peak_mw"] = -1
+        for frame in [duplicate, wrong_provider, bad_value]:
+            with self.assertRaises(ValueError):
+                history.validate_historical_pjm(frame)
 
 
 if __name__ == "__main__":

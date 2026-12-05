@@ -4,10 +4,23 @@ Annual prices use summed revenue and sales. Full-year inflation-adjusted prices
 remain missing if any CPI month is missing. Data-center context is descriptive.
 """
 
+import argparse
+import hashlib
+from importlib.metadata import version
+import json
+from pathlib import Path
+import platform
+from tempfile import TemporaryDirectory
+
 import numpy as np
 import pandas as pd
 
-from .forecasting import load_protocol, validate_prices
+from .audit import build_annual_audit
+from .evaluation import evaluate_prediction_files
+from .files import atomic_write, file_sha256, source_hash
+from .forecasting import load_protocol, protocol_hash, runtime_metadata, validate_prices
+from .paths import ANNUAL_SOURCES_DIR, MONTHLY_DIR, PROCEDURE_PATH, ROOT
+from .ridge import load_frozen_procedure
 
 
 def annual_case_table(data):
@@ -106,3 +119,140 @@ def summarize_case(annual, history, pjm):
         pjm_peak_first_mw=float(pjm.iloc[0].historical_july_peak_mw),
         pjm_peak_last_mw=float(pjm.iloc[-1].historical_july_peak_mw),
         interpretation="Separate retrospective trends; provider-to-VA allocation is unverified. No causal effect is estimated.")
+
+
+def verify_historical_snapshot(data_path, procedure_path=PROCEDURE_PATH):
+    """Require the fixed procedure and approved full study before retrospective analysis."""
+    procedure = load_frozen_procedure(procedure_path, load_protocol())
+    digest = hashlib.sha256(Path(data_path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    if not procedure.get("full_study_sha256_lf") or digest != procedure["full_study_sha256_lf"]:
+        raise ValueError("Historical analysis requires the approved study snapshot; source revisions are a separate analysis.")
+    return procedure
+
+
+def validate_historical_pjm(data):
+    """Keep the exact annual provider/metric population and reject changed context labels."""
+    fields = {"year", "zone", "metric", "provider", "historical_july_peak_mw", "geographic_mapping"}
+    if not fields.issubset(data.columns):
+        raise ValueError("Missing PJM historical context fields.")
+    frame = data.copy().sort_values("year").reset_index(drop=True)
+    values = pd.to_numeric(frame.historical_july_peak_mw, errors="raise")
+    if (frame.year.tolist() != list(range(2017, 2026))
+            or not frame.zone.eq("DOM Energy").all()
+            or not frame.metric.eq("Historical July Peak").all()
+            or not frame.provider.eq("Dominion Energy").all()
+            or not frame.geographic_mapping.eq("context_only_unverified_utility_crosswalk").all()
+            or values.isna().any() or not (np.isfinite(values) & values.gt(0)).all()):
+        raise ValueError("PJM context must retain its nine historical provider years, metric and unverified mapping.")
+    frame["historical_july_peak_mw"] = values
+    return frame
+
+
+def verify_historical_test_report(report_path, data_path):
+    """Verify source/export hashes and independently rescore the supplied test comparison."""
+    saved = json.loads(Path(report_path).read_text())
+    if (saved.get("partition") != "test"
+            or saved.get("protocol_sha256") != protocol_hash(load_protocol())
+            or saved.get("source_sha256") != file_sha256(data_path)):
+        raise ValueError("Test report source or protocol differs from the historical study.")
+    recorded = saved.get("prediction_files_sha256", {})
+    if not recorded:
+        raise ValueError("Test report has no saved forecast exports to verify.")
+    paths = []
+    for name, digest in recorded.items():
+        path = Path(name)
+        if not path.is_absolute():
+            path = ROOT / path
+        if file_sha256(path) != digest:
+            raise ValueError("A test forecast export checksum differs from its report.")
+        paths.append(path)
+    checked = evaluate_prediction_files(paths, data_path, "test")
+    if (set(checked["models"]) != {"ridge", "last_released", "seasonal_naive"}
+            or checked["models"] != saved.get("models")):
+        raise ValueError("Saved test scores do not match independent rescoring of the forecast exports.")
+    return checked
+
+
+def run_historical_case_study(data_path=MONTHLY_DIR / "study_monthly.csv", source_dir=ANNUAL_SOURCES_DIR,
+                              output_dir=MONTHLY_DIR / "historical",
+                              test_report_path=MONTHLY_DIR / "ridge" / "test_metrics.json", keep_open=False):
+    """Publish the case study using verified inputs, fixed forecasts and immutable output runs."""
+    from .history_figures import make_historical_figures
+
+    data_path, source_dir, output_dir = Path(data_path), Path(source_dir), Path(output_dir)
+    procedure = verify_historical_snapshot(data_path)
+    quality_path = data_path.parent / "quality.json"
+    quality = json.loads(quality_path.read_text())
+    pjm_path = data_path.parent / "pjm_large_load_context.csv"
+    if (file_sha256(data_path) != quality["output_sha256"]["study_monthly.csv"]
+            or file_sha256(pjm_path) != quality["output_sha256"]["pjm_large_load_context.csv"]):
+        raise ValueError("Historical table checksum differs from the source coverage report.")
+    data = pd.read_csv(data_path, dtype={"period": "string"})
+    annual = annual_case_table(data)
+    pjm = validate_historical_pjm(pd.read_csv(pjm_path))
+    reported, reconciliation, history, audit = build_annual_audit(data_path, source_dir)
+    comparison = verify_historical_test_report(test_report_path, data_path)
+    summary = summarize_case(annual, history, pjm)
+    summary.update(
+        reported_annual_first_price=float(reported.iloc[0].price_cents_per_kwh),
+        reported_annual_last_price=float(reported.iloc[-1].price_cents_per_kwh),
+        reported_annual_price_change_pct=float(100 * (reported.iloc[-1].price_cents_per_kwh /
+                                                    reported.iloc[0].price_cents_per_kwh - 1)),
+        maximum_revenue_source_difference_pct=audit["maximum_absolute_revenue_difference_pct"],
+        data_center_scope=audit["data_center_scope"], data_center_mapping=audit["data_center_mapping"],
+        cpi_base="2017 annual mean; monthly revenue deflated before annual aggregation",
+        annual_price_source="Sum of monthly EIA-861M residential revenue / sum of sales; annual EIA-861 retained as sensitivity",
+        scenario_assumption="Fixed monthly kWh and specified cents/kWh change; annual totals assume twelve identical months. No facility effect, fixed charges or taxes estimated.")
+    scenarios = household_cost_scenarios()
+    runtime = dict(runtime_metadata(), platform=platform.platform(), matplotlib=version("matplotlib"))
+    inputs = dict(study=file_sha256(data_path), quality=file_sha256(quality_path),
+                  pjm=file_sha256(pjm_path), test_report=file_sha256(test_report_path),
+                  annual_manifest=audit["annual_manifest_sha256"],
+                  reference_metadata=audit["reference_metadata_sha256"],
+                  procedure=file_sha256(PROCEDURE_PATH))
+    code_hash = source_hash(*sorted(Path(__file__).parent.glob("history*.py")))
+    identity = dict(inputs=inputs, code_sha256=code_hash, runtime=runtime)
+    run_id = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    destination = output_dir / "runs" / run_id
+    destination.parent.mkdir(exist_ok=True)
+    with TemporaryDirectory(prefix=".staging-", dir=destination.parent) as temporary:
+        staging = Path(temporary)
+        tables = {"historical_annual.csv": annual, "annual_source_comparison.csv": reconciliation,
+                  "data_center_history.csv": history, "pjm_context.csv": pjm, "household_scenarios.csv": scenarios}
+        for name, table in tables.items():
+            (staging / name).write_text(table.to_csv(index=False, lineterminator="\n"), encoding="utf-8")
+        for name, record in [("historical_summary.json", summary), ("test_comparison.json", comparison)]:
+            (staging / name).write_text(json.dumps(record, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        figures = make_historical_figures(data, annual, history, pjm, scenarios, staging, keep_open=keep_open)
+        hashes = {path.name: file_sha256(path) for path in staging.iterdir() if path.is_file()}
+        manifest = dict(run_id=run_id, **identity, frozen_at=procedure["frozen_at"],
+                        scope=summary["interpretation"], output_sha256=hashes)
+        (staging / "run.json").write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        if destination.exists():
+            for path in staging.iterdir():
+                if not (destination / path.name).is_file() or path.read_bytes() != (destination / path.name).read_bytes():
+                    raise ValueError("Existing historical run differs; preserve it and review the inputs or environment.")
+        else:
+            staging.rename(destination)
+    atomic_write(output_dir / "current.json", (json.dumps(dict(run_id=run_id, directory=f"runs/{run_id}"), indent=2) + "\n").encode())
+    return dict(annual=annual, history=history, pjm=pjm, scenarios=scenarios, summary=summary,
+                test_report=comparison, figures={name: destination / path.name for name, path in figures.items()},
+                output_dir=destination, run_id=run_id)
+
+
+def cli_build_historical_case_study():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, default=MONTHLY_DIR / "study_monthly.csv")
+    parser.add_argument("--source-dir", type=Path, default=ANNUAL_SOURCES_DIR)
+    parser.add_argument("--output-dir", type=Path, default=MONTHLY_DIR / "historical")
+    parser.add_argument("--test-report", type=Path, default=MONTHLY_DIR / "ridge" / "test_metrics.json")
+    args = parser.parse_args()
+    import matplotlib
+    matplotlib.use("Agg")
+    try:
+        result = run_historical_case_study(args.data, args.source_dir, args.output_dir, args.test_report)
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(str(error))
+    print(result["annual"].round(3).to_string(index=False))
+    print(f"Saved historical analysis and scenarios to {result['output_dir']}")

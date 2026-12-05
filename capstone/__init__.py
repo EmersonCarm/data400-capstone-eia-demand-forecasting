@@ -33,7 +33,9 @@ from .forecasting import (PREDICTION_COLUMNS, availability_dates, available_rows
                           validate_prices)
 from .hourly import (DEFAULT_REGIONS, build_hourly_dataset, parse_hour, pull_hourly_demand,
                      validate_hourly_request, write_hourly_outputs)
-from .history import annual_case_table, household_cost_scenarios, summarize_case
+from .history import (annual_case_table, household_cost_scenarios, summarize_case, verify_historical_snapshot,
+                      validate_historical_pjm, verify_historical_test_report, run_historical_case_study)
+from .history_figures import make_historical_figures
 from .parsers import check_months, normalize_cpi, normalize_gas, normalize_pjm, normalize_weather
 from .paths import (ANNUAL_AUDIT_DIR, ANNUAL_SOURCES_DIR, EDA_DIR, MONTHLY_DIR, MONTHLY_SOURCES_DIR,
                     PROCEDURE_PATH, PROTOCOL_PATH, ROOT)
@@ -79,6 +81,8 @@ __all__ = [
     "write_hourly_outputs",
     # historical case study and fixed-usage scenarios
     "annual_case_table", "household_cost_scenarios", "summarize_case",
+    "verify_historical_snapshot", "validate_historical_pjm", "verify_historical_test_report",
+    "run_historical_case_study", "make_historical_figures",
     # readable outputs
     "protocol_timeline", "release_delays", "explain_forecast_inputs", "quality_summary", "manifest_table",
     "selection_table", "procedure_summary", "forecast_table", "scores_table", "scores_by_group",
