@@ -82,10 +82,10 @@ run after scoring the model:
 
 ```bash
 python scripts/pull_annual_sources.py
-python scripts/build_historical_case_study.py --test-report RIDGE_RUN/evaluation/test_metrics.json
+python scripts/build_historical_case_study.py --test-report SCORES_DIR/test_metrics.json
 ```
 
-Replace `RIDGE_RUN` with the run directory printed by the notebook. Generated
+Replace `SCORES_DIR` with the directory printed after **Saved reports:** in the notebook. Generated
 materials stay local; the code to reproduce them is included in the repository.
 
 ## Model and evaluation

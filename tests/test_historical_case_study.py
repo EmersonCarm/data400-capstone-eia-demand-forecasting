@@ -4,6 +4,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,8 +17,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from capstone import history
 from capstone.evaluation import evaluate_prediction_files
-from capstone.forecasting import baseline_predictions, load_protocol
+from capstone.forecasting import load_protocol
+from capstone.baselines import export_baseline_run
 from capstone.paths import PROCEDURE_PATH
+from capstone.ridge import freeze_ridge_procedure, run_frozen_forecasts
 
 
 def historical_fixture():
@@ -32,6 +35,28 @@ def historical_fixture():
                                 price_cents_per_kwh=100 * revenue / sales,
                                 cpi_u=100 if year == 2017 else 200))
     return pd.DataFrame(records)
+
+
+def _frozen_report_fixture(directory):
+    data = historical_fixture()
+    data_path, development = directory / "study.csv", directory / "development.csv"
+    data.to_csv(data_path, index=False)
+    data.iloc[:60].to_csv(development, index=False)
+    procedure_path = directory / "procedure.json"
+    config = dict(target_form="yoy_change", feature_groups=["cpi"], alpha=30.0)
+    with patch("capstone.ridge.ridge_candidate_configs", return_value=iter([config])):
+        freeze_ridge_procedure(development, directory / "ridge", procedure_path)
+    record = json.loads(procedure_path.read_text())
+    record["full_study_sha256_lf"] = hashlib.sha256(data_path.read_bytes()).hexdigest()
+    procedure_path.write_text(json.dumps(record))
+    ridge = run_frozen_forecasts(data_path, directory / "ridge", procedure_path)
+    base = export_baseline_run(data_path, directory / "baselines", ["test"])
+    forecasts = directory / "forecasts.csv"
+    pd.concat([pd.read_csv(base["files"]["test"]), pd.read_csv(ridge["files"]["test"])],
+              ignore_index=True).to_csv(forecasts, index=False)
+    report_path = directory / "test.json"
+    evaluate_prediction_files([forecasts], data_path, "test", report_path)
+    return data_path, procedure_path, forecasts, report_path
 
 
 class HistoricalCalculationsTests(unittest.TestCase):
@@ -105,6 +130,17 @@ class HistoricalCalculationsTests(unittest.TestCase):
         self.assertAlmostEqual(summary["data_center_billing_change_pct"], 160)
         self.assertEqual(summary["incomplete_cpi_years"], [{"year": 2025, "cpi_months": 11}])
 
+    def test_source_sensitivity_derives_the_maximum_year_and_retains_2017_separately(self):
+        reported = pd.DataFrame([dict(year=year, price_cents_per_kwh=10 + 0.5 * (year - 2017))
+                                 for year in range(2017, 2026)])
+        comparison = pd.DataFrame([dict(year=year, revenue_difference_pct=1.37 if year == 2017 else
+                                        -2.5 if year == 2023 else 0) for year in range(2017, 2026)])
+        summary = history.annual_source_sensitivity(reported, comparison)
+        self.assertEqual(summary["maximum_revenue_source_difference_year"], 2023)
+        self.assertEqual(summary["maximum_revenue_source_difference_pct"], 2.5)
+        self.assertEqual(summary["year_2017_revenue_difference_pct"], 1.37)
+        self.assertAlmostEqual(summary["reported_annual_price_change_pct"], 40)
+
 
 class HouseholdScenarioTests(unittest.TestCase):
     def test_signed_price_changes_convert_cents_to_monthly_dollars_at_fixed_usage(self):
@@ -148,26 +184,38 @@ class HistoricalProvenanceTests(unittest.TestCase):
     def test_report_is_rescored_and_tampered_metrics_or_exports_are_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            data = historical_fixture()
-            data_path = directory / "study.csv"
-            data.to_csv(data_path, index=False)
-            base = baseline_predictions(data, ["test"], load_protocol(), "scenario-test")
-            ridge = base.loc[base.model_id.eq("seasonal_naive")].copy()
-            ridge["model_id"] = "ridge"
-            forecasts = directory / "forecasts.csv"
-            pd.concat([base, ridge], ignore_index=True).to_csv(forecasts, index=False)
-            report_path = directory / "test.json"
-            saved = evaluate_prediction_files([forecasts], data_path, "test", report_path)
-            checked = history.verify_historical_test_report(report_path, data_path)
+            data_path, procedure_path, forecasts, report_path = _frozen_report_fixture(directory)
+            saved = json.loads(report_path.read_text())
+            checked = history.verify_historical_test_report(report_path, data_path, procedure_path)
             self.assertEqual(checked["models"], saved["models"])
             saved["models"]["ridge"]["overall"]["mae_cents_per_kwh"] += 10
             report_path.write_text(json.dumps(saved))
             with self.assertRaisesRegex(ValueError, "scores"):
-                history.verify_historical_test_report(report_path, data_path)
+                history.verify_historical_test_report(report_path, data_path, procedure_path)
             evaluate_prediction_files([forecasts], data_path, "test", report_path)
             forecasts.write_bytes(forecasts.read_bytes() + b"\n")
             with self.assertRaisesRegex(ValueError, "checksum"):
-                history.verify_historical_test_report(report_path, data_path)
+                history.verify_historical_test_report(report_path, data_path, procedure_path)
+
+    def test_relabeling_baseline_predictions_as_frozen_ridge_is_rejected_despite_consistent_scores(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            data_path, procedure_path, forecasts, report_path = _frozen_report_fixture(directory)
+            table = pd.read_csv(forecasts)
+            seasonal = table.loc[table.model_id.eq("seasonal_naive")].set_index("target_month")
+            is_ridge = table.model_id.eq("ridge")
+            table.loc[is_ridge, "predicted_price_cents_kwh"] = table.loc[is_ridge, "target_month"].map(
+                seasonal.predicted_price_cents_kwh).to_numpy()
+            table.to_csv(forecasts, index=False)
+            evaluate_prediction_files([forecasts], data_path, "test", report_path)
+            with self.assertRaisesRegex(ValueError, "frozen|procedure|forecast"):
+                history.verify_historical_test_report(report_path, data_path, procedure_path)
+
+    def test_cli_requests_a_real_scoring_report_before_attempting_to_read_cached_data(self):
+        script = Path(__file__).resolve().parents[1] / "scripts/build_historical_case_study.py"
+        result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--test-report", result.stderr)
 
     def test_pjm_context_rejects_duplicate_years_or_changed_population_labels(self):
         data = pd.DataFrame([dict(year=year, zone="DOM Energy", metric="Historical July Peak",
@@ -197,7 +245,8 @@ class HistoricalDocumentTests(unittest.TestCase):
                                for year in range(2013, 2026)])
         pjm = pd.DataFrame([dict(year=year, historical_july_peak_mw=100) for year in range(2017, 2026)])
         summary = history.summarize_case(annual, demand, pjm)
-        summary.update(reported_annual_price_change_pct=31.9, maximum_revenue_source_difference_pct=1.37)
+        summary.update(reported_annual_price_change_pct=31.9, maximum_revenue_source_difference_pct=1.37,
+                       maximum_revenue_source_difference_year=2017, year_2017_revenue_difference_pct=1.37)
         report = {"models": {key: {"overall": {"mae_cents_per_kwh": mae, "rmse_cents_per_kwh": mae + 0.1}}
                              for key, mae in [("ridge", 0.7), ("seasonal_naive", 0.85), ("last_released", 0.9)]}}
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {"SOURCE_DATE_EPOCH": ""}):
@@ -217,6 +266,40 @@ class HistoricalDocumentTests(unittest.TestCase):
                 results.append({key: path.read_bytes() for key, path in written.items()})
             self.assertEqual(results[0]["report_pdf"], results[1]["report_pdf"])
             self.assertEqual(results[0]["poster_pdf"], results[1]["poster_pdf"])
+
+
+class HistoricalPublicationTests(unittest.TestCase):
+    def test_manifest_bytes_do_not_depend_on_directory_enumeration_order(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            files = [root / "a.csv", root / "z.csv"]
+            for path in files:
+                path.write_text(path.name)
+            manifests = []
+            for order in [files, files[::-1]]:
+                with patch.object(Path, "iterdir", return_value=iter(order)):
+                    manifests.append(json.dumps(history._historical_artifact_hashes(root)))
+            self.assertEqual(manifests[0], manifests[1])
+
+    def test_identical_first_publication_race_reuses_the_winner_without_overwriting_it(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            staging, destination = root / "staging", root / "published"
+            staging.mkdir()
+            (staging / "annual.csv").write_bytes(b"year,price\n2017,10\n")
+
+            def another_process_wins(path, target):
+                target.mkdir()
+                (target / "annual.csv").write_bytes((path / "annual.csv").read_bytes())
+                raise FileExistsError("Another first publication completed")
+
+            with patch.object(Path, "rename", another_process_wins):
+                history._publish_historical_generation(staging, destination)
+            self.assertEqual((destination / "annual.csv").read_bytes(), b"year,price\n2017,10\n")
+            (staging / "annual.csv").write_bytes(b"different")
+            with self.assertRaises(ValueError):
+                history._publish_historical_generation(staging, destination)
+            self.assertEqual((destination / "annual.csv").read_bytes(), b"year,price\n2017,10\n")
 
 
 if __name__ == "__main__":

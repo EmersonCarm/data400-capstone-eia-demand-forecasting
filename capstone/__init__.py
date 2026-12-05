@@ -33,7 +33,7 @@ from .forecasting import (PREDICTION_COLUMNS, availability_dates, available_rows
                           validate_prices)
 from .hourly import (DEFAULT_REGIONS, build_hourly_dataset, parse_hour, pull_hourly_demand,
                      validate_hourly_request, write_hourly_outputs)
-from .history import (annual_case_table, household_cost_scenarios, summarize_case, verify_historical_snapshot,
+from .history import (annual_case_table, annual_source_sensitivity, household_cost_scenarios, summarize_case, verify_historical_snapshot,
                       validate_historical_pjm, verify_historical_test_report, run_historical_case_study)
 from .history_figures import make_historical_figures
 from .history_documents import write_historical_documents
@@ -81,7 +81,7 @@ __all__ = [
     "DEFAULT_REGIONS", "parse_hour", "validate_hourly_request", "pull_hourly_demand", "build_hourly_dataset",
     "write_hourly_outputs",
     # historical case study and fixed-usage scenarios
-    "annual_case_table", "household_cost_scenarios", "summarize_case",
+    "annual_case_table", "annual_source_sensitivity", "household_cost_scenarios", "summarize_case",
     "verify_historical_snapshot", "validate_historical_pjm", "verify_historical_test_report",
     "run_historical_case_study", "make_historical_figures",
     "write_historical_documents",

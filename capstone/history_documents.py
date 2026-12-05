@@ -31,7 +31,7 @@ def _historical_sections(summary, test_report):
         ("Methods and source checks", [
             "Annual nominal prices equal 100 times summed residential revenue in thousands of dollars divided by summed electricity sales in MWh. Each month's revenue is deflated by CPI-U to 2017 dollars before calculating the annual real price. A full-year real price is reported only when all twelve CPI months are present [1,2].",
             "Electricity use per customer-month equals annual sales in kWh divided by the sum of monthly customer counts. These counts measure customer-month exposure rather than unique annual households. Annual use per average customer is also exported in the table.",
-            f"The annual EIA-861 records provide a separate sensitivity check [6]. Nominal price growth is {s['reported_annual_price_change_pct']:.1f}% using those annual-source records, compared with {s['nominal_price_change_pct']:.1f}% using monthly-source totals. The largest revenue reconciliation difference is {s['maximum_revenue_source_difference_pct']:.2f}%, in 2017. Both source versions are retained; the cause is unverified."]),
+            f"The annual EIA-861 records provide a separate sensitivity check [6]. Nominal price growth is {s['reported_annual_price_change_pct']:.1f}% using those annual-source records, compared with {s['nominal_price_change_pct']:.1f}% using monthly-source totals. The largest absolute revenue difference is {s['maximum_revenue_source_difference_pct']:.2f}%, in {s['maximum_revenue_source_difference_year']}. The separate 2017 monthly-minus-annual revenue difference is {s['year_2017_revenue_difference_pct']:+.2f}%. Both source versions are retained; the cause is unverified."]),
         ("Historical residential findings", [
             f"Nominal annual average price increased from {s['first_nominal_price']:.2f} cents/kWh in {s['study_start']} to {s['last_nominal_price']:.2f} in {s['study_end']}, a change of {s['nominal_price_change_pct']:+.1f}% using monthly-source totals.",
             f"The last complete annual CPI comparison ends in {s['real_comparison_end']}. Real price changed from {s['first_real_price']:.2f} to {s['last_real_price']:.2f} cents/kWh in 2017 dollars between {s['real_comparison_start']} and {s['real_comparison_end']} ({s['real_price_change_pct']:+.1f}%). The nominal and real headline changes therefore cover different endpoints.",
@@ -234,8 +234,9 @@ def _poster_pdf(path, summary, figures, test_report):
     canvas.setFillColor(colors.HexColor("#f0f3f5"))
     canvas.rect(0, 0, width, 208, fill=1, stroke=0)
     notes = ("Limits: October 2025 CPI is missing, so the full-year real price is unavailable. Nominal and real headline periods differ. "
-             f"Monthly-versus-annual EIA revenue differs by up to {summary['maximum_revenue_source_difference_pct']:.2f}% in 2017; "
-             f"annual-source nominal growth is {summary['reported_annual_price_change_pct']:.1f}%. Geographic mapping remains unverified. No causal effect is estimated.")
+             f"Largest absolute revenue source difference: {summary['maximum_revenue_source_difference_pct']:.2f}% ({summary['maximum_revenue_source_difference_year']}); "
+             f"2017 monthly-minus-annual difference: {summary['year_2017_revenue_difference_pct']:+.2f}%. "
+             f"Annual-source nominal growth is {summary['reported_annual_price_change_pct']:.1f}%. Geographic mapping remains unverified. No causal effect is estimated.")
     text(notes, margin, 181, span=width - 2 * margin, size=18, leading=24)
     text("Sources: EIA-861M/861; BLS CPI-U and shutdown FAQ; Dominion Energy presentation (29 Sep 2026, p. 3); PJM 2026 accuracy workbook; Virginia JLARC (2024).", margin, 94,
          span=width - 2 * margin, size=16, leading=21)
