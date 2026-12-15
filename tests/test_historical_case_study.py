@@ -17,7 +17,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from capstone import history
 from capstone.evaluation import evaluate_prediction_files
-from capstone.forecasting import load_protocol
 from capstone.baselines import export_baseline_run
 from capstone.paths import PROCEDURE_PATH
 from capstone.ridge import freeze_ridge_procedure, run_frozen_forecasts

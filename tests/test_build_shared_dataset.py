@@ -114,9 +114,8 @@ class SharedDatasetTests(unittest.TestCase):
         output.mkdir()
         previous = output / "demand_hourly.parquet"
         previous.write_bytes(b"previous complete dataset")
-        with patch.object(pd.DataFrame, "to_parquet", side_effect=OSError("disk full")):
-            with self.assertRaises(OSError):
-                self.builder.write_hourly_outputs(data, missing, quality, output)
+        with patch.object(pd.DataFrame, "to_parquet", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            self.builder.write_hourly_outputs(data, missing, quality, output)
         self.assertEqual(previous.read_bytes(), b"previous complete dataset")
         self.assertEqual([file.name for file in output.iterdir()], ["demand_hourly.parquet"])
 

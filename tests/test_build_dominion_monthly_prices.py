@@ -22,7 +22,8 @@ class DominionMonthlyPricesTests(unittest.TestCase):
         workbook = Workbook()
         sheet = workbook.active
         sheet.title = "Sales Ultimate Cust. -States"
-        sheet.append(["UTILITY CHARATERISTICS", None, None, None, None, None, None, "RESIDENTIAL", None, None, "COMMERCIAL"])
+        sheet.append(["UTILITY CHARATERISTICS", None, None, None, None, None, None,
+                      "RESIDENTIAL", None, None, "COMMERCIAL"])
         sheet.append([None] * 7 + ["Revenue", "Sales", "Customers", "Revenue", "Sales", "Customers"])
         sheet.append(["Year", "Month", "Utility Number", "Utility Name", "State", "Ownership", "Data Status",
                       residential_units, "Megawatthours", "Count", "Thousands Dollars", "Megawatthours", "Count"])

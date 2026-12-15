@@ -32,7 +32,8 @@ def build_study(directory):
     price_rows = []
     for year in range(2017, 2026):
         entry = entries[f"electricity_{year}"]
-        price_rows.extend([(*row[:-1], entry["filename"]) for row in read_monthly_year(directory / entry["path"], year)])
+        price_rows.extend([(*row[:-1], entry["filename"])
+                           for row in read_monthly_year(directory / entry["path"], year)])
     prices = check_months(pd.DataFrame(price_rows, columns=MONTHLY_FIELDS))
     station_months = pd.concat([
         normalize_weather(json.loads((directory / entries[f"weather_{station}"]["path"]).read_bytes()), station)
@@ -40,7 +41,8 @@ def build_study(directory):
     weather = station_months.groupby("period").agg(
         weather_stations_valid=("meets_coverage", "sum"), weather_tmean_c=("tmean_c", "mean"),
         weather_hdd_c_days=("hdd_c_days", "mean"), weather_cdd_c_days=("cdd_c_days", "mean"))
-    weather.loc[weather.weather_stations_valid.ne(3), ["weather_tmean_c", "weather_hdd_c_days", "weather_cdd_c_days"]] = np.nan
+    weather.loc[weather.weather_stations_valid.ne(3),
+                ["weather_tmean_c", "weather_hdd_c_days", "weather_cdd_c_days"]] = np.nan
     cpi = normalize_cpi(json.loads((directory / entries["cpi"]["path"]).read_bytes()))
     gas = normalize_gas((directory / entries["gas"]["path"]).read_text(encoding="utf-8-sig"))
     data = prices.merge(weather, on="period", validate="one_to_one").merge(
@@ -53,14 +55,16 @@ def build_study(directory):
     pjm = normalize_pjm(directory / entries["pjm"]["path"])
     quality = dict(months=len(data), first_period=data.period.iloc[0], last_period=data.period.iloc[-1],
                    utility_id=19876, state="VA", missing_target_months=int(data.price_cents_per_kwh.isna().sum()),
-                   station_months=len(station_months), station_months_below_95_percent=int((~station_months.meets_coverage).sum()),
+                   station_months=len(station_months),
+                   station_months_below_95_percent=int((~station_months.meets_coverage).sum()),
                    missing_weather_proxy_months=int(data.weather_tmean_c.isna().sum()), pjm_context_years=len(pjm),
                    missing_cpi_months=data.loc[data.cpi_u.isna(), "period"].tolist(),
                    source_manifest_sha256=manifest_sha256,
                    sources=manifest["sources"], release_delays_are_assumptions=True,
                    protocol_sha256=protocol_hash(protocol),
                    backtest_vintage="lagged_final_vintage", cpi_base="2017 annual mean",
-                   weather_proxy="Equal weight across all three qualifying station-months; missing when any station fails.")
+                   weather_proxy="Equal weight across all three qualifying station-months; "
+                                 "missing when any station fails.")
     return data, station_months, pjm, quality
 
 
@@ -90,7 +94,8 @@ def cli_build_monthly_study():
         result = build_monthly_tables(args.input_dir, args.output_dir)
     except (OSError, ValueError, KeyError) as error:
         parser.error(str(error))
-    print(f"Saved {len(result['study'])} study months, {len(result['station_weather'])} station-months and {len(result['pjm'])} PJM context years.")
+    print(f"Saved {len(result['study'])} study months, {len(result['station_weather'])} station-months "
+          f"and {len(result['pjm'])} PJM context years.")
     print(f"Weather station-months below coverage threshold: {result['quality']['station_months_below_95_percent']}")
 
 

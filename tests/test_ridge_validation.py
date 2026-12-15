@@ -59,11 +59,13 @@ class RidgeValidationTests(unittest.TestCase):
         self.assertEqual(original["training_rows"], 29)
 
     def test_historical_training_features_use_their_own_forecast_origin(self):
-        original = ridge.ridge_feature_row(ridge.study_series(self.data), "2019-05", "level", ["gas", "cpi"], self.protocol)
+        original = ridge.ridge_feature_row(ridge.study_series(self.data), "2019-05", "level", ["gas", "cpi"],
+                                           self.protocol)
         changed = self.data.copy()
         changed.loc[changed.period.ge("2019-02"), "price_cents_per_kwh"] = 9999
         changed.loc[changed.period.ge("2019-04"), ["henry_hub_usd_mmbtu", "cpi_u"]] = 9999
-        altered = ridge.ridge_feature_row(ridge.study_series(changed), "2019-05", "level", ["gas", "cpi"], self.protocol)
+        altered = ridge.ridge_feature_row(ridge.study_series(changed), "2019-05", "level", ["gas", "cpi"],
+                                          self.protocol)
         self.assertEqual(original, altered)
 
     def test_missing_cpi_uses_the_latest_complete_released_inflation_pair(self):
@@ -99,7 +101,8 @@ class RidgeValidationTests(unittest.TestCase):
 
     def test_validation_export_matches_the_independent_evaluator_schema(self):
         development = self.data.iloc[:60].copy()
-        predictions, _ = ridge.ridge_forecast_partition(development, "validation", self.config, self.protocol, "fixture")
+        predictions, _ = ridge.ridge_forecast_partition(development, "validation", self.config, self.protocol,
+                                                        "fixture")
         checked = forecasting.validate_predictions(predictions, self.data, "validation", self.protocol)
         self.assertEqual(len(checked), 12)
         self.assertEqual(predictions.columns.tolist(), forecasting.PREDICTION_COLUMNS)
@@ -107,7 +110,8 @@ class RidgeValidationTests(unittest.TestCase):
     def test_replay_hash_is_checked_even_without_local_selection_export(self):
         validation = pd.DataFrame({"prediction": [1.0]})
         expected_hash = hashlib.sha256(pd.DataFrame({"prediction": [2.0]}).to_csv(index=False).encode()).hexdigest()
-        procedure = dict(self.config, selection={"selection_run_id": "fixture", "ridge_validation_sha256": expected_hash})
+        procedure = dict(self.config,
+                         selection={"selection_run_id": "fixture", "ridge_validation_sha256": expected_hash})
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             data_path = directory / "study.csv"
@@ -116,7 +120,8 @@ class RidgeValidationTests(unittest.TestCase):
             args.procedure.write_text(json.dumps(procedure))
             def forecast(data, partition, config, protocol, run_id):
                 if partition != "validation":
-                    raise AssertionError("Calibration or final-test prediction attempted before validation replay passed")
+                    raise AssertionError("Calibration or final-test prediction attempted "
+                                         "before validation replay passed")
                 return validation, pd.DataFrame()
             with patch.object(ridge, "load_frozen_procedure", return_value=procedure), \
                     patch.object(ridge, "ridge_forecast_partition", side_effect=forecast), \

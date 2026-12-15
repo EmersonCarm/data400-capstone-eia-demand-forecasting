@@ -69,7 +69,7 @@ def read_data_center_history(source_path, *, metadata=None):
     expected = {(year, "billing_demand") for year in range(2013, 2026)}
     expected.update((year, "coincident_demand") for year in range(2020, 2026))
     if (frame.duplicated(["year", "measure"]).any()
-            or set(zip(frame.year, frame.measure)) != expected):
+            or set(zip(frame.year, frame.measure, strict=False)) != expected):
         raise ValueError("Expected the exact published historical calendar for each data-center measure.")
     if not (np.isfinite(frame.value_mw) & frame.value_mw.gt(0)).all():
         raise ValueError("Data-center measurements must be positive finite MW values.")

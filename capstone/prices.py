@@ -44,7 +44,7 @@ def read_monthly_year(path, year):
             if row_year != year or type(month) is not int or not 1 <= month <= 12:
                 raise ValueError(f"{path.name}: unexpected year or month in a Dominion Virginia row.")
             period = f"{year}-{month:02d}"
-            for field, value in zip(MONTHLY_FIELDS[5:8], (revenue, sales, customers)):
+            for field, value in zip(MONTHLY_FIELDS[5:8], (revenue, sales, customers), strict=False):
                 if type(value) not in (int, float) or not isfinite(value) or value <= 0:
                     raise ValueError(f"{path.name}: expected a positive numeric {field} for {period}.")
             if int(customers) != customers:
@@ -78,7 +78,8 @@ def cli_build_dominion_prices():
 
         args.output_dir.mkdir(parents=True, exist_ok=True)
         output = args.output_dir / f"dominion_va_residential_{args.start_year}_{args.end_year}.csv"
-        stream = NamedTemporaryFile(mode="w", encoding="utf-8", newline="", suffix=".tmp",
+        # Closed by the `with stream:` below; delete=False so it can be renamed into place atomically.
+        stream = NamedTemporaryFile(mode="w", encoding="utf-8", newline="", suffix=".tmp",  # noqa: SIM115
                                     dir=args.output_dir, delete=False)
         temporary = Path(stream.name)
         try:

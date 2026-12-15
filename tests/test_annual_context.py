@@ -105,7 +105,8 @@ class AnnualContextTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 collect_sources(directory, [spec], session, refresh=True, validator=collector.validate_annual_snapshot)
             session.request.side_effect = AssertionError("Cache replay must be offline")
-            self.assertEqual(collect_sources(directory, [spec], session, validator=collector.validate_annual_snapshot), first)
+            replay = collect_sources(directory, [spec], session, validator=collector.validate_annual_snapshot)
+            self.assertEqual(replay, first)
 
     def test_cached_collection_rechecks_the_current_chart_transcription(self):
         spec = next(item for item in collector.annual_source_requests() if item["id"] == "dominion_data_centers")
@@ -119,7 +120,8 @@ class AnnualContextTests(unittest.TestCase):
         metadata["source_sha256"] = hashlib.sha256(response.content).hexdigest()
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            (directory / metadata["transcription_file"]).write_bytes((original.parent / metadata["transcription_file"]).read_bytes())
+            transcription = metadata["transcription_file"]
+            (directory / transcription).write_bytes((original.parent / transcription).read_bytes())
             metadata_path = directory / "reference.json"
             metadata_path.write_text(json.dumps(metadata))
             with patch.object(annual, "REFERENCE_METADATA", metadata_path):

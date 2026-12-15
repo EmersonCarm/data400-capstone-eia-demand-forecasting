@@ -48,7 +48,7 @@ class PackageApiTests(unittest.TestCase):
         unreachable = [name for name in public_definitions()
                        if not hasattr(capstone, name) and not name.startswith("cli_")]
         # helpers that are deliberately module-level only
-        allowed = {"read_manifest", "GasTable", "MONTHS", "RAW_DIR", "PROCESSED_DIR", "DOCS_DIR", "LEGACY_EIA861M_DIR",
+        allowed = {"read_manifest", "GasTable", "MONTHS", "RAW_DIR", "PROCESSED_DIR", "LEGACY_EIA861M_DIR",
                    "HOUR_FORMAT", "EIA_REGION_DATA_URL", "SOURCE_COLUMNS", "OUTPUT_COLUMNS", "MONTHLY_SHEET_NAME",
                    "ridge_config_id", "ridge_candidate_configs", "forecast_origin_for", "study_series",
                    "write_run_files", "read_hourly_cache", "write_hourly_cache", "validate_monthly_snapshot",
@@ -142,7 +142,8 @@ class NotebookWorkflowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capstone.load_study_table("everything", directory)
             explored = capstone.run_exploration(development, directory / "eda")
-            self.assertEqual(sorted(explored["figures"]), ["price_trend", "price_vs_usage", "seasonal_profile", "yoy_change_vs_gas"])
+            self.assertEqual(sorted(explored["figures"]),
+                             ["price_trend", "price_vs_usage", "seasonal_profile", "yoy_change_vs_gas"])
             with self.assertRaisesRegex(ValueError, "past"):
                 capstone.run_exploration(full, directory / "eda_full")
             frozen = capstone.freeze_ridge_procedure(development, directory / "ridge", directory / "procedure.json")
@@ -153,7 +154,8 @@ class NotebookWorkflowTests(unittest.TestCase):
             forecasts = capstone.run_frozen_forecasts(full, directory / "ridge", directory / "procedure.json")
             self.assertEqual((len(forecasts["calibration"]), len(forecasts["test"])), (12, 24))
             self.assertEqual(forecasts["validation_check"], "identical to frozen selection export")
-            baselines = capstone.export_baseline_run(full, directory / "baselines", ["validation", "calibration", "test"])
+            baselines = capstone.export_baseline_run(full, directory / "baselines",
+                                                     ["validation", "calibration", "test"])
             report = capstone.evaluate_prediction_files([baselines["files"]["test"], forecasts["files"]["test"]],
                                                         full, "test", directory / "test_metrics.json")
             scores = capstone.scores_table(report)

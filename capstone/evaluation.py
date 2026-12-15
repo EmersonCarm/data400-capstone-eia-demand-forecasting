@@ -63,7 +63,8 @@ def evaluate_predictions(predictions, data, partition, protocol):
         for model_id, portion in selected.loc[selected.model_id.ne(baseline)].groupby("model_id"):
             for row in portion.itertuples():
                 paired.append(dict(model_id=model_id, baseline_id=baseline, target_month=row.target_month,
-                                   absolute_error_difference_cents_per_kwh=float(row.absolute_error_cents_per_kwh - reference.loc[row.target_month])))
+                                   absolute_error_difference_cents_per_kwh=float(
+                                       row.absolute_error_cents_per_kwh - reference.loc[row.target_month])))
     return dict(partition=partition, protocol_sha256=protocol_hash(protocol), models=models,
                 paired_absolute_error_differences=paired,
                 forecast_errors=selected[["model_id", "origin", "target_month", "error_cents_per_kwh",

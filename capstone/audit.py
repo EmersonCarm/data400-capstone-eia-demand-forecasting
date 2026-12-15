@@ -59,9 +59,11 @@ def reconcile_annual(monthly, annual):
     result["revenue_difference_pct"] = 100 * result.revenue_difference_thousand_usd / result.annual_revenue_thousand_usd
     result["sales_difference_mwh"] = result.monthly_sales_mwh - result.annual_sales_mwh
     result["sales_difference_pct"] = 100 * result.sales_difference_mwh / result.annual_sales_mwh
-    result["monthly_weighted_price_cents_per_kwh"] = 100 * result.monthly_revenue_thousand_usd / result.monthly_sales_mwh
+    result["monthly_weighted_price_cents_per_kwh"] = (100 * result.monthly_revenue_thousand_usd
+                                                      / result.monthly_sales_mwh)
     result["annual_price_cents_per_kwh"] = 100 * result.annual_revenue_thousand_usd / result.annual_sales_mwh
-    result["price_difference_cents_per_kwh"] = result.monthly_weighted_price_cents_per_kwh - result.annual_price_cents_per_kwh
+    result["price_difference_cents_per_kwh"] = (result.monthly_weighted_price_cents_per_kwh
+                                                - result.annual_price_cents_per_kwh)
     return result
 
 
@@ -82,15 +84,19 @@ def build_annual_audit(monthly_path, source_dir):
                   monthly_source_sha256=hashlib.sha256(monthly_bytes).hexdigest(),
                   annual_manifest_sha256=manifest_sha256,
                   reference_metadata_sha256=hashlib.sha256(REFERENCE_METADATA.read_bytes()).hexdigest(),
-                  sources=manifest["sources"], protocol_sha256=protocol_hash(load_protocol()), runtime=runtime_metadata(),
+                  sources=manifest["sources"], protocol_sha256=protocol_hash(load_protocol()),
+                  runtime=runtime_metadata(),
                   data_center_rows=len(history), data_center_scope="Dominion Energy Service Territory",
                   data_center_mapping="provider_wide_va_allocation_unverified",
                   data_center_extraction="manual_verified_chart_labels",
                   maximum_absolute_revenue_difference_pct=float(reconciliation.revenue_difference_pct.abs().max()),
                   maximum_absolute_sales_difference_pct=float(reconciliation.sales_difference_pct.abs().max()),
-                  revenue_difference_years=reconciliation.loc[reconciliation.revenue_difference_thousand_usd.abs().gt(1e-6), "year"].tolist(),
-                  sales_difference_years=reconciliation.loc[reconciliation.sales_difference_mwh.abs().gt(1e-6), "year"].tolist(),
-                  interpretation="Source differences are recorded without replacing monthly observations. Their causes remain unverified.")
+                  revenue_difference_years=reconciliation.loc[
+                      reconciliation.revenue_difference_thousand_usd.abs().gt(1e-6), "year"].tolist(),
+                  sales_difference_years=reconciliation.loc[
+                      reconciliation.sales_difference_mwh.abs().gt(1e-6), "year"].tolist(),
+                  interpretation="Source differences are recorded without replacing monthly observations. "
+                                 "Their causes remain unverified.")
     return annual, reconciliation, history, report
 
 
@@ -100,7 +106,8 @@ def publish_annual_audit(annual, reconciliation, history, report, output_dir):
     outputs = {"eia_annual_residential.csv": annual.to_csv(index=False).encode(),
                "eia_monthly_annual_reconciliation.csv": reconciliation.to_csv(index=False).encode(),
                "dominion_data_center_history.csv": history.to_csv(index=False).encode()}
-    report = dict(report, output_sha256={name: hashlib.sha256(content).hexdigest() for name, content in outputs.items()})
+    report = dict(report, output_sha256={name: hashlib.sha256(content).hexdigest()
+                                         for name, content in outputs.items()})
     report_bytes = (json.dumps(report, indent=2, allow_nan=False) + "\n").encode()
     outputs["audit.json"] = report_bytes
     digest = hashlib.sha256(report_bytes).hexdigest()

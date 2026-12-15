@@ -1,0 +1,9 @@
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B", "SIM"]
+
+[lint.per-file-ignores]
+# Byte-for-byte locked: their SHA-256 fingerprints are recorded in the frozen Ridge procedure, the baseline run id
+# and the published historical run, so reformatting them would invalidate the verified evidence.
+"capstone/{ridge,baselines,history,history_documents,history_figures}.py" = ["E501", "B905", "E731"]

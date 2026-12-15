@@ -33,14 +33,18 @@ from .forecasting import (PREDICTION_COLUMNS, availability_dates, available_rows
                           validate_prices)
 from .hourly import (DEFAULT_REGIONS, build_hourly_dataset, parse_hour, pull_hourly_demand,
                      validate_hourly_request, write_hourly_outputs)
-from .history import (annual_case_table, annual_source_sensitivity, household_cost_scenarios, summarize_case, verify_historical_snapshot,
-                      validate_historical_pjm, verify_historical_test_report, run_historical_case_study)
+from .history import (annual_case_table, annual_source_sensitivity, household_cost_scenarios, summarize_case,
+                      verify_historical_snapshot, validate_historical_pjm, verify_historical_test_report,
+                      run_historical_case_study)
 from .history_figures import make_historical_figures
 from .history_documents import write_historical_documents
 from .parsers import check_months, normalize_cpi, normalize_gas, normalize_pjm, normalize_weather
 from .paths import (ANNUAL_AUDIT_DIR, ANNUAL_SOURCES_DIR, EDA_DIR, MONTHLY_DIR, MONTHLY_SOURCES_DIR,
                     PROCEDURE_PATH, PROTOCOL_PATH, ROOT)
 from .prices import MONTHLY_FIELDS, STATE, UTILITY_ID, read_monthly_year
+from .classical import CLASSICAL_COMBINATION_ID, CLASSICAL_MODELS, classical_predictions, with_calibrated_bands
+from .combination import COMBINATION_ID, COMBINATION_MEMBERS, combination_reports, combine_forecasts
+from .scenarios import CAPACITY_BASES, annual_energy, facility_demand_scenario
 from .ridge import (ALPHAS, FEATURE_GROUP_OPTIONS, MODEL_ID, TARGET_FORMS, check_development_data, fit_ridge,
                     freeze_ridge_procedure, load_frozen_procedure, predict_ridge, ridge_code_hash,
                     ridge_feature_names, ridge_feature_row, ridge_forecast_partition, ridge_forecast_target,
@@ -85,6 +89,12 @@ __all__ = [
     "verify_historical_snapshot", "validate_historical_pjm", "verify_historical_test_report",
     "run_historical_case_study", "make_historical_figures",
     "write_historical_documents",
+    # exploratory forecast combination (post-hoc, not the frozen result)
+    "COMBINATION_ID", "COMBINATION_MEMBERS", "combine_forecasts", "combination_reports",
+    # exploratory classical forecasts (post-hoc, not the frozen result)
+    "CLASSICAL_MODELS", "CLASSICAL_COMBINATION_ID", "classical_predictions", "with_calibrated_bands",
+    # conditional facility-demand scenarios
+    "CAPACITY_BASES", "facility_demand_scenario", "annual_energy",
     # readable outputs
     "protocol_timeline", "release_delays", "explain_forecast_inputs", "quality_summary", "manifest_table",
     "selection_table", "procedure_summary", "forecast_table", "scores_table", "scores_by_group",

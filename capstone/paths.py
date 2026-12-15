@@ -9,7 +9,6 @@ PROCEDURE_PATH = ROOT / "config" / "ridge_procedure.json"
 
 RAW_DIR = ROOT / "data" / "raw"
 PROCESSED_DIR = ROOT / "data" / "processed"
-DOCS_DIR = ROOT / "docs"
 
 MONTHLY_SOURCES_DIR = RAW_DIR / "monthly_sources"
 ANNUAL_SOURCES_DIR = RAW_DIR / "annual_context"

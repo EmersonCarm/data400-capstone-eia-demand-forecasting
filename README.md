@@ -1,8 +1,8 @@
 # DATA 400 Capstone: Data Center Growth and Residential Electricity Costs
 
-**Team:** Emerson Carmine and Niloy Saha
+**Team:** Emerson Carmine, Duc Anh Vu and Niloy Saha
 
-**Course:** DATA 400, Fall 2026 — Dickinson College
+**Course:** DATA 400, Fall 2026, Dickinson College
 
 ## About the project
 
@@ -147,6 +147,44 @@ figures, report text and a poster draft. In the captured data, nominal annual pr
 rose about 30% from 2017 to 2025; the last complete real-price comparison fell
 about 5.7% from 2017 to 2024. These are different comparison periods. The separate
 annual EIA source gives about 31.9% nominal growth, with the source discrepancy retained.
+
+A small dashboard reads the saved outputs (it never downloads, refits or
+rescores) and has three views: history, the frozen forecast test, and
+assumption-based price and facility-demand scenarios. After running the
+notebook once:
+
+```bash
+streamlit run dashboard.py
+```
+
+Facility-demand scenarios (`capstone/scenarios.py`) convert an assumed capacity,
+utilization, PUE and ramp-up into monthly energy. They are conditional
+calculations, not measurements of a named facility or household bill effects.
+
+### Extra forecasts tried after the test (the frozen result is unchanged)
+
+After we scored the 2024–25 test, we tried more forecasters on months published before 2024,
+using the same release delays. None of these replace the frozen Ridge result.
+
+- **ETS and Theta** (`capstone/classical.py`, notebook section 11). Exponential smoothing with
+  additive trend and seasonality (ETS) and the Theta method are fitted only on prices released at
+  each origin and forecast four months ahead. Their average had the lowest error in both pre-test
+  partitions. Its error band, set with the same calibration rule, is narrower than Ridge's.
+- **Ridge averaged with the latest published price** (`capstone/combination.py`, notebook
+  section 10). This also helped, but less than ETS and Theta.
+- **No improvement** from adding weather, usage, gas or price-spike inputs, changing the Ridge
+  penalty, a rolling training window, bias correction, or weights learned from recent errors.
+
+| MAE (cents/kWh) | Ridge (frozen) | Theta + ETS average | Ridge + latest-price average | Latest price | Same month |
+|---|---|---|---|---|---|
+| Validation 2021 | 0.457 | **0.310** | 0.628 | 0.947 | 0.523 |
+| Calibration Oct 2022–Sep 2023 | 1.277 | **0.697** | 0.861 | 0.760 | 1.694 |
+| Test 2024–25 (scored after the fact for the new methods) | 0.694 | **0.628** | 0.644 | 0.907 | 0.853 |
+| Test band coverage and width | 24/24, 4.64 | 22/24, 3.10 | none | 19/24, 3.00 | 24/24, 5.19 |
+
+We tried about 30 variants and the test has only 24 months, so we treat Theta + ETS as a
+promising candidate rather than a proven improvement. A fair test would name it in advance and
+score it on months after 2025.
 
 The team still needs to review the drafts, assemble the complete final report,
 and prepare the presentation. The poster draft should be checked against the

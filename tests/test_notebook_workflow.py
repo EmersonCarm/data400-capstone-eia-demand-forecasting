@@ -39,8 +39,9 @@ class NotebookWorkflowTests(unittest.TestCase):
                       if cell["cell_type"] == "code" and "cap.procedure_summary(" in "".join(cell["source"]))
         with tempfile.TemporaryDirectory() as temporary:
             missing = Path(temporary) / "procedure.json"
+            reselect = AssertionError("Unexpected model reselection")
             with patch.object(cap, "PROCEDURE_PATH", missing), \
-                    patch.object(cap, "freeze_ridge_procedure", side_effect=AssertionError("Unexpected model reselection")), \
+                    patch.object(cap, "freeze_ridge_procedure", side_effect=reselect), \
                     self.assertRaises(FileNotFoundError):
                 exec(compile(source, "notebook_frozen_procedure", "exec"), {"cap": cap})
 
@@ -88,6 +89,19 @@ class NotebookWorkflowTests(unittest.TestCase):
                 second = cap.run_frozen_forecasts(full, directory / "ridge", procedure)
             self.assertNotEqual(first["run_id"], second["run_id"])
             self.assertEqual((first["output_dir"] / "run.json").read_bytes(), original)
+
+    def test_facility_demand_cell_runs_and_reproduces_the_plan_example(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        source = next("".join(cell["source"]) for cell in cells if cell.get("id") == "facility-demand")
+        shown = []
+        namespace = dict(cap=cap, display=shown.append)
+        exec(source, namespace)
+        plt.close("all")
+        self.assertAlmostEqual(namespace["flat"].energy_mwh.sum(), 613_200)
+        self.assertEqual(list(shown[0].year), [2027, 2028, 2029])
 
 
 if __name__ == "__main__":

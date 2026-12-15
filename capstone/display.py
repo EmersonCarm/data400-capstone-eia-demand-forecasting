@@ -132,7 +132,8 @@ def forecast_table(predictions):
     if table.lower_bound.notna().all():
         table["inside_band"] = table.actual_price_cents_kwh.between(table.lower_bound, table.upper_bound)
         columns += ["lower_bound", "upper_bound", "inside_band"]
-    table = table.loc[:, columns].rename(columns={"actual_price_cents_kwh": "actual", "predicted_price_cents_kwh": "predicted"})
+    table = table.loc[:, columns].rename(columns={"actual_price_cents_kwh": "actual",
+                                                  "predicted_price_cents_kwh": "predicted"})
     return table.round(4).reset_index(drop=True)
 
 
@@ -169,7 +170,8 @@ def paired_summary(report):
         return pd.DataFrame()
     column = "absolute_error_difference_cents_per_kwh"
     grouped = paired.groupby(["model_id", "baseline_id"])[column]
-    table = pd.DataFrame({"months": grouped.size(), "months_model_is_better": grouped.apply(lambda s: int((s < 0).sum())),
+    table = pd.DataFrame({"months": grouped.size(),
+                          "months_model_is_better": grouped.apply(lambda s: int((s < 0).sum())),
                           "mean_abs_error_difference": grouped.mean()}).reset_index()
     return table.round(4)
 

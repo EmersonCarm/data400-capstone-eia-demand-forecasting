@@ -84,7 +84,8 @@ class AnnualAuditTests(unittest.TestCase):
             self.assertEqual((directory / "current.json").read_bytes(), previous_receipt)
             self.assertEqual((generation / "eia_monthly_annual_reconciliation.csv").read_bytes(), previous_csv)
             report = json.loads((generation / "audit.json").read_text())
-            self.assertEqual(report["output_sha256"]["eia_monthly_annual_reconciliation.csv"], hashlib.sha256(previous_csv).hexdigest())
+            self.assertEqual(report["output_sha256"]["eia_monthly_annual_reconciliation.csv"],
+                             hashlib.sha256(previous_csv).hexdigest())
 
 
 if __name__ == "__main__":

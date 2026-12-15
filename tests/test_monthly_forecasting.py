@@ -101,7 +101,8 @@ class MonthlyForecastingTests(unittest.TestCase):
                 evaluate_predictions(bad, self.data, "validation", self.protocol)
 
     def test_calibration_waits_for_all_labels_and_uses_only_calibration_errors(self):
-        predictions = forecasting.baseline_predictions(self.data, ["validation", "calibration"], self.protocol, "fixture")
+        predictions = forecasting.baseline_predictions(self.data, ["validation", "calibration"], self.protocol,
+                                                       "fixture")
         with self.assertRaisesRegex(ValueError, "available"):
             forecasting.calibration_radii(predictions, self.data, self.protocol, "2023-11-30")
         radii = forecasting.calibration_radii(predictions, self.data, self.protocol, "2023-12-31")
@@ -139,7 +140,8 @@ class MonthlyForecastingTests(unittest.TestCase):
             directory = Path(temporary)
             baseline_path, ridge_path = directory / "baseline.csv", directory / "ridge.csv"
             self.data.to_csv(directory / "truth.csv", index=False)
-            command = [sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / "evaluate_price_forecasts.py"), "--data", str(directory / "truth.csv"),
+            script = Path(__file__).resolve().parents[1] / "scripts" / "evaluate_price_forecasts.py"
+            command = [sys.executable, str(script), "--data", str(directory / "truth.csv"),
                        "--predictions", str(baseline_path), str(ridge_path),
                        "--output", str(directory / "metrics.json")]
             baseline.to_csv(baseline_path, index=False)

@@ -36,7 +36,8 @@ def normalize_weather(records, station, start="2017-01", end="2025-12"):
     for field in ("TMAX", "TMIN"):
         values = pd.to_numeric(frame.get(field, pd.Series(index=calendar, dtype=float)), errors="coerce")
         attributes = frame.get(f"{field}_ATTRIBUTES", pd.Series(index=calendar, dtype=str))
-        flag_ok = attributes.fillna("").map(lambda value: len(value.split(",")) >= 3 and not value.split(",")[1].strip())
+        flag_ok = attributes.fillna("").map(
+            lambda value: len(value.split(",")) >= 3 and not value.split(",")[1].strip())
         good &= np.isfinite(values) & values.between(-100, 70) & flag_ok
         frame[field] = values
     good &= frame["TMAX"].ge(frame["TMIN"])

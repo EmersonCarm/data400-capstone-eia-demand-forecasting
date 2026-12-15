@@ -146,7 +146,8 @@ def pull_hourly_demand(ba="PJM", start="2025-09-01T00", end="2025-09-30T23", ref
 
             # Do not print request URLs: an EIA API key appears in their query parameters.
             if response.status_code != 200:
-                raise SystemExit(f"EIA request returned HTTP {response.status_code}. Check the key, filters, or API availability.")
+                raise SystemExit(f"EIA request returned HTTP {response.status_code}. "
+                                 "Check the key, filters, or API availability.")
 
             try:
                 payload = response.json().get("response", {})
@@ -166,12 +167,15 @@ def pull_hourly_demand(ba="PJM", start="2025-09-01T00", end="2025-09-30T23", ref
             if total is None:
                 total = page_total
             elif page_total != total:
-                raise SystemExit(f"EIA's total changed from {total} to {page_total} during download. Retry the request.")
+                raise SystemExit(f"EIA's total changed from {total} to {page_total} during download. "
+                                 "Retry the request.")
 
             if not page:
                 if not records:
-                    raise SystemExit("The EIA API returned zero data rows. Check the respondent, dates, and type facets.")
-                raise SystemExit(f"EIA stopped returning rows after {len(records)} of {total} records. No files were saved.")
+                    raise SystemExit("The EIA API returned zero data rows. "
+                                     "Check the respondent, dates, and type facets.")
+                raise SystemExit(f"EIA stopped returning rows after {len(records)} of {total} records. "
+                                 "No files were saved.")
             if len(records) + len(page) > total:
                 raise SystemExit("EIA returned more rows than its reported total. Retry the request.")
             records.extend(page)
@@ -280,7 +284,8 @@ def build_hourly_dataset(input_dir, regions, start, end):
     frames, sources = [], []
 
     for region in regions:
-        if region == "PJM" and start == pd.Timestamp("2025-09-01T00:00:00Z") and end == pd.Timestamp("2025-09-30T23:00:00Z"):
+        if (region == "PJM" and start == pd.Timestamp("2025-09-01T00:00:00Z")
+                and end == pd.Timestamp("2025-09-30T23:00:00Z")):
             filename = "pjm_2025_09_hourly.csv"
         else:
             filename = f"{region.lower()}_{start:%Y%m%dT%H}_{end:%Y%m%dT%H}_hourly.csv"
@@ -379,5 +384,6 @@ def cli_build_hourly_dataset():
         parser.error(str(error))
     print(f"Shared dataset saved: {args.output_dir / 'demand_hourly.parquet'}")
     print(f"Rows: {quality['rows_total']}; regions: {', '.join(sorted(quality['regions']))}")
-    print(f"Missing demand hours: {quality['missing_demand_hours']}; missing forecast hours: {quality['missing_forecast_hours']}")
+    print(f"Missing demand hours: {quality['missing_demand_hours']}; "
+          f"missing forecast hours: {quality['missing_forecast_hours']}")
     print("No values were imputed. Missing-hour log and quality report saved beside the dataset.")

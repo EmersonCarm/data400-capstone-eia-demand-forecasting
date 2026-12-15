@@ -95,7 +95,7 @@ def collect_sources(directory, specs, session, *, legacy_dir=None, refresh=False
     directory = Path(directory)
     if (directory / "manifest.json").exists() and not refresh:
         manifest = read_manifest(directory)
-        saved = [{key: entry[key] for key in spec} for entry, spec in zip(manifest["sources"], specs)]
+        saved = [{key: entry[key] for key in spec} for entry, spec in zip(manifest["sources"], specs, strict=False)]
         if len(manifest["sources"]) != len(specs) or saved != specs:
             raise ValueError("Cached requests differ from this study. Use --refresh.")
         for entry in manifest["sources"]:
