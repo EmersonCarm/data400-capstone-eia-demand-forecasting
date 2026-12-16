@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "electricity_2017",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/retail_sales_2017.xlsx",
+      "filename": "retail_sales_2017.xlsx",
+      "kind": "xlsx",
+      "path": "679d8149a5ac23cbff63519406ba6360db58c64732f5fee2a259dc367351b184.xlsx",
+      "sha256": "679d8149a5ac23cbff63519406ba6360db58c64732f5fee2a259dc367351b184",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2018",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/retail_sales_2018.xlsx",
+      "filename": "retail_sales_2018.xlsx",
+      "kind": "xlsx",
+      "path": "42afd53bd5f4f8a8e9ad1d973add208e052af9b84c403d8b37e9447a7d31d683.xlsx",
+      "sha256": "42afd53bd5f4f8a8e9ad1d973add208e052af9b84c403d8b37e9447a7d31d683",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2019",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/retail_sales_2019.xlsx",
+      "filename": "retail_sales_2019.xlsx",
+      "kind": "xlsx",
+      "path": "39524378d0be24c64ca53e57938afa4136489cdc1c7280d57d4528406ac4b4d9.xlsx",
+      "sha256": "39524378d0be24c64ca53e57938afa4136489cdc1c7280d57d4528406ac4b4d9",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2020",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/retail_sales_2020.xlsx",
+      "filename": "retail_sales_2020.xlsx",
+      "kind": "xlsx",
+      "path": "015da31d07fa6854d9115a127a04fd6f6589b1eb3acb13703ca9b835aed94d68.xlsx",
+      "sha256": "015da31d07fa6854d9115a127a04fd6f6589b1eb3acb13703ca9b835aed94d68",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2021",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/sales_ult_cust_2021.xlsx",
+      "filename": "sales_ult_cust_2021.xlsx",
+      "kind": "xlsx",
+      "path": "b8f9393eef44bb4896f6ad900161c4cf4bfe8abc89cbca8cef5669140c2f8e88.xlsx",
+      "sha256": "b8f9393eef44bb4896f6ad900161c4cf4bfe8abc89cbca8cef5669140c2f8e88",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2022",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/sales_ult_cust_2022.xlsx",
+      "filename": "sales_ult_cust_2022.xlsx",
+      "kind": "xlsx",
+      "path": "8f503dd5196ab6a99bfedb5282366f93837f2e6dcb0a94870bd9ed5d374dcb2e.xlsx",
+      "sha256": "8f503dd5196ab6a99bfedb5282366f93837f2e6dcb0a94870bd9ed5d374dcb2e",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2023",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/sales_ult_cust_2023.xlsx",
+      "filename": "sales_ult_cust_2023.xlsx",
+      "kind": "xlsx",
+      "path": "c0e3144005cb66f3a796a80dec9321f48d6dd23b73cd16b1418ad5bb561c1eeb.xlsx",
+      "sha256": "c0e3144005cb66f3a796a80dec9321f48d6dd23b73cd16b1418ad5bb561c1eeb",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2024",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/sales_ult_cust_2024.xlsx",
+      "filename": "sales_ult_cust_2024.xlsx",
+      "kind": "xlsx",
+      "path": "bdcd1164b00dd70a09b83b753d45766ea2a92c5385feb30268217312c210379f.xlsx",
+      "sha256": "bdcd1164b00dd70a09b83b753d45766ea2a92c5385feb30268217312c210379f",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "electricity_2025",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/electricity/data/eia861m/archive/xls/sales_ult_cust_2025.xlsx",
+      "filename": "sales_ult_cust_2025.xlsx",
+      "kind": "xlsx",
+      "path": "13d9656a782c107b9249dc9b2c97df72786986f45caf36b38ec8e7935cc2dff6.xlsx",
+      "sha256": "13d9656a782c107b9249dc9b2c97df72786986f45caf36b38ec8e7935cc2dff6",
+      "retrieved_at_utc": null,
+      "provenance": "imported_local_retrieval_time_unknown"
+    },
+    {
+      "id": "weather_USW00093738",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00093738&startDate=2017-01-01&endDate=2025-12-31&dataTypes=TMAX%2CTMIN&units=metric&format=json&includeAttributes=true&includeStationName=true",
+      "filename": "USW00093738.json",
+      "kind": "json",
+      "path": "07f3c4e5b5aebf012ce08535871afc8b05de91d6a513c00bae6e5b9f40e3fe11.json",
+      "sha256": "07f3c4e5b5aebf012ce08535871afc8b05de91d6a513c00bae6e5b9f40e3fe11",
+      "retrieved_at_utc": "2026-11-27T16:29:21.902603+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "weather_USW00013740",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00013740&startDate=2017-01-01&endDate=2025-12-31&dataTypes=TMAX%2CTMIN&units=metric&format=json&includeAttributes=true&includeStationName=true",
+      "filename": "USW00013740.json",
+      "kind": "json",
+      "path": "7aa57ae39b6e2a91523d516143f2404e1f99ff3919fd240469257b9cc6a1b1f5.json",
+      "sha256": "7aa57ae39b6e2a91523d516143f2404e1f99ff3919fd240469257b9cc6a1b1f5",
+      "retrieved_at_utc": "2026-11-27T16:29:22.852921+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "weather_USW00013737",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00013737&startDate=2017-01-01&endDate=2025-12-31&dataTypes=TMAX%2CTMIN&units=metric&format=json&includeAttributes=true&includeStationName=true",
+      "filename": "USW00013737.json",
+      "kind": "json",
+      "path": "d292b59e33d2f5849c54c3e3e18c3c955c7e9610ef765b11b153fa82d75b9aff.json",
+      "sha256": "d292b59e33d2f5849c54c3e3e18c3c955c7e9610ef765b11b153fa82d75b9aff",
+      "retrieved_at_utc": "2026-11-27T16:29:23.650786+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "cpi",
+      "method": "POST",
+      "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "body": {
+        "seriesid": [
+          "CUUR0000SA0"
+        ],
+        "startyear": "2017",
+        "endyear": "2025"
+      },
+      "filename": "cpi.json",
+      "kind": "json",
+      "path": "fc0fafd8ffda3dbacea73d3173aba95e1d6f841950eb6bc08db448211b917157.json",
+      "sha256": "fc0fafd8ffda3dbacea73d3173aba95e1d6f841950eb6bc08db448211b917157",
+      "retrieved_at_utc": "2026-11-27T16:29:24.103550+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "gas",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.eia.gov/dnav/ng/hist/rngwhhdm.htm",
+      "filename": "henry_hub.html",
+      "kind": "html",
+      "path": "de9a5760dbb08f947e4175d179ddfeaaaee6c62ed2e225dc981b167b753b9c5f.html",
+      "sha256": "de9a5760dbb08f947e4175d179ddfeaaaee6c62ed2e225dc981b167b753b9c5f",
+      "retrieved_at_utc": "2026-11-27T16:29:24.284534+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "pjm",
+      "method": "GET",
+      "body": null,
+      "url": "https://www.pjm.com/-/media/DotCom/planning/res-adeq/load-forecast/2026-accuracy-report.xlsx",
+      "filename": "2026-accuracy-report.xlsx",
+      "kind": "xlsx",
+      "path": "e0f24fe03a79af016826089c653b2c2e15e55edcb04a7bd4be5fa643136425fc.xlsx",
+      "sha256": "e0f24fe03a79af016826089c653b2c2e15e55edcb04a7bd4be5fa643136425fc",
+      "retrieved_at_utc": "2026-11-27T16:29:24.948378+00:00",
+      "provenance": "downloaded"
+    }
+  ]
+}

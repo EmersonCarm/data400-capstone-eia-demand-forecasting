@@ -58,14 +58,12 @@ python -m ipykernel install --user --name data400-eia --display-name "Python (da
 
 Select **Python (data400-eia)** and run the notebook from top to bottom. It
 prepares the data, shows development-period charts, runs the fixed model and
-compares its forecasts with the baselines. The first source download needs
-internet access; the monthly sources do not require an API key.
-
-To reproduce the recorded results exactly, unzip `DATA400_Captured_Source_Data.zip`
-(submitted with our Brightspace files) in the repository root. It restores
-`data/raw/monthly_sources/` and `data/raw/annual_context/`. New source revisions may trigger a data
-mismatch. Keep the existing model configuration and obtain the captured data
-instead of overwriting the checks.
+compares its forecasts with the baselines. The source files we used are
+included in the repository under `data/raw/monthly_sources/` and
+`data/raw/annual_context/`, with a checksum manifest, so the pipeline runs
+offline and reproduces our recorded results exactly. No API key is needed.
+Do not use `--refresh`: EIA and BLS revise past values, so a new download can
+differ from the files we used and fail the frozen-model checks.
 
 You can also run individual steps from the terminal:
 

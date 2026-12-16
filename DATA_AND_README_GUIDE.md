@@ -44,9 +44,9 @@ build works offline and fails loudly if a file changed.
 
 `--refresh` downloads everything again and only replaces the manifest after
 every download succeeds. Because EIA and BLS revise past values, a fresh
-download can differ from ours. To reproduce our exact numbers, use the captured
-source files in `DATA400_Captured_Source_Data.zip` (submitted with our
-Brightspace files) rather than refreshing.
+download can differ from ours. The files we used are included
+in the repository under `data/raw/monthly_sources/` and `data/raw/annual_context/`,
+so reproducing our numbers needs no download.
 
 ## 4. Cleaning and transformation
 
@@ -167,9 +167,9 @@ deterministic, and nothing in the pipeline samples randomly.
 
 ## 9. Reproduce the results, step by step
 
-Run from the repository root with the environment active. To match our numbers
-exactly, first unzip `DATA400_Captured_Source_Data.zip` in the repository root.
-It restores `data/raw/monthly_sources/` and `data/raw/annual_context/`.
+Run from the repository root with the environment active. The source files
+we used are already in `data/raw/monthly_sources/` and `data/raw/annual_context/`,
+so step 1 only verifies their checksums and nothing is downloaded.
 
 | Step | Command | Output |
 |---|---|---|
@@ -180,7 +180,7 @@ It restores `data/raw/monthly_sources/` and `data/raw/annual_context/`.
 | 5. Score the test | `python scripts/evaluate_price_forecasts.py --predictions BASELINE_DIR/baseline_test.csv RIDGE_DIR/ridge_test.csv --partition test --output OUT.json` | MAE, RMSE, bias, band coverage, by year and season |
 | 5b. Win counts and sign test | `python scripts/paired_sign_test.py OUT.json` | Months Ridge beat each baseline, with sign-test p-values |
 | 6. History and scenarios | `python scripts/pull_annual_sources.py` then `python scripts/build_historical_case_study.py --test-report OUT.json` | Annual tables, figures and scenarios under `historical/` |
-| 7. Check everything | `python -m unittest discover -s tests` | 135 tests should pass. Without the captured data, the tests that compare against our recorded results are skipped, so run with `-v` and check that none are skipped |
+| 7. Check everything | `python -m unittest discover -s tests` | 135 tests should pass. Tests that compare against our recorded results run only after steps 1 to 6, so run them last |
 
 Replace `BASELINE_DIR` and `RIDGE_DIR` with the folders printed by steps 3 and
 4. All of these folders are under `data/processed/monthly/`.

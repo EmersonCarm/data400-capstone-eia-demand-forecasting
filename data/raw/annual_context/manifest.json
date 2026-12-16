@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "annual_2017",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612017.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612017.zip",
+      "path": "474d391ce1814af24334aec2c94a6421295f00d262fb8cfc153a5dea197dcc14.zip",
+      "sha256": "474d391ce1814af24334aec2c94a6421295f00d262fb8cfc153a5dea197dcc14",
+      "retrieved_at_utc": "2026-11-28T18:22:12.287951+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2018",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612018.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612018.zip",
+      "path": "90f1d9e34665d91347d476ade7ff88261896a158eda640b7ec7002b8027eb8f8.zip",
+      "sha256": "90f1d9e34665d91347d476ade7ff88261896a158eda640b7ec7002b8027eb8f8",
+      "retrieved_at_utc": "2026-11-28T18:22:13.046648+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2019",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612019.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612019.zip",
+      "path": "25043e6baa8f6bf28892b22b06877b9efef2a22b19dd32e0f3b0c9b720e222e9.zip",
+      "sha256": "25043e6baa8f6bf28892b22b06877b9efef2a22b19dd32e0f3b0c9b720e222e9",
+      "retrieved_at_utc": "2026-11-28T18:22:13.995287+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2020",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612020.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612020.zip",
+      "path": "abed9f678bd7f7d97dced210205eb9c894d0536ee5ec0041a45e3c329d41e616.zip",
+      "sha256": "abed9f678bd7f7d97dced210205eb9c894d0536ee5ec0041a45e3c329d41e616",
+      "retrieved_at_utc": "2026-11-28T18:22:14.744746+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2021",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612021.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612021.zip",
+      "path": "6008618e91bc0e70d841ebbc19283b96b66d7ac95e20b3ad553bd31a20cd7bd4.zip",
+      "sha256": "6008618e91bc0e70d841ebbc19283b96b66d7ac95e20b3ad553bd31a20cd7bd4",
+      "retrieved_at_utc": "2026-11-28T18:22:15.230006+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2022",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612022.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612022.zip",
+      "path": "fe2530295d931c3bc2340918a389745c378e0e6dc960db7c6269b52a616247e0.zip",
+      "sha256": "fe2530295d931c3bc2340918a389745c378e0e6dc960db7c6269b52a616247e0",
+      "retrieved_at_utc": "2026-11-28T18:22:15.839486+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2023",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612023.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612023.zip",
+      "path": "0acd67ab84cdaef09fd47b4449f2c944f8731c2b3c695ec3a97bb6c0690a4d61.zip",
+      "sha256": "0acd67ab84cdaef09fd47b4449f2c944f8731c2b3c695ec3a97bb6c0690a4d61",
+      "retrieved_at_utc": "2026-11-28T18:22:16.353866+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2024",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612024.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/archive/zip/f8612024.zip",
+      "path": "77ce49c60ac5a6bad50c442fc401aad5404a21da875dc5cbaba353af5ede54de.zip",
+      "sha256": "77ce49c60ac5a6bad50c442fc401aad5404a21da875dc5cbaba353af5ede54de",
+      "retrieved_at_utc": "2026-11-28T18:22:16.923114+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "annual_2025",
+      "method": "GET",
+      "body": null,
+      "kind": "zip",
+      "filename": "f8612025.zip",
+      "url": "https://www.eia.gov/electricity/data/eia861/zip/f8612025.zip",
+      "path": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396.zip",
+      "sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396",
+      "retrieved_at_utc": "2026-11-28T18:22:17.529341+00:00",
+      "provenance": "downloaded"
+    },
+    {
+      "id": "dominion_data_centers",
+      "method": "GET",
+      "body": null,
+      "kind": "pdf",
+      "filename": "dominion_2026_09_29.pdf",
+      "url": "https://www.pjm.com/-/media/DotCom/committees-groups/subcommittees/las/2026/20260929/20260929-item-5ai---dominion_energy.pdf",
+      "path": "4e321c9bfa86ac2cd616b51f18575c03d91c43214ac6c928909e44b83528dd12.pdf",
+      "sha256": "4e321c9bfa86ac2cd616b51f18575c03d91c43214ac6c928909e44b83528dd12",
+      "retrieved_at_utc": "2026-11-28T18:22:18.912047+00:00",
+      "provenance": "downloaded"
+    }
+  ]
+}

@@ -31,6 +31,8 @@ __pycache__/
 .cache/eia/
 data/raw/*
 !data/raw/pjm_2025_09_eia_long.csv
+!data/raw/monthly_sources/
+!data/raw/annual_context/
 data/processed/*
 !data/processed/pjm_2025_09_hourly.csv
 docs/*_quality.json

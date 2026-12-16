@@ -3,3 +3,5 @@
 config/*.json text eol=lf
 data/reference/*.csv text eol=lf
 data/reference/*.json text eol=lf
+data/raw/monthly_sources/** -text
+data/raw/annual_context/** -text
