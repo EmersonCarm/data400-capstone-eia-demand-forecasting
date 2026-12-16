@@ -51,6 +51,9 @@ Final documents are in [`docs/`](docs/):
 
 - [Report](docs/DATA400_Report.pdf)
 - [Poster](docs/DATA400_Poster.pdf)
+- [Data and ReadMe Guide](docs/DATA400_Data_and_ReadMe_Guide.pdf)
+- [Team contributions](docs/DATA400_Team_Contributions.pdf)
+- [AI-use disclosure](docs/DATA400_AI_Use_Disclosure.pdf)
 - [Literature review](docs/DATA400_Literature_Review.pdf): summaries of 10 studies
   that compare utilities, states, counties or ZIP codes with and without data
   centers. Our one-utility data cannot make that comparison, so we rely on these
