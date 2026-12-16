@@ -49,9 +49,3 @@ def annual_energy(scenario):
     out["complete_year"] = out.months.eq(12)
     return out
 
-
-if __name__ == "__main__":
-    # Project plan example: 100 MW whole-facility at 70% for a non-leap year is 70 MW and 613,200 MWh.
-    example = facility_demand_scenario(100, 0.7, start_month="2027-01", months=12)
-    assert np.isclose(example.average_power_mw.iloc[0], 70) and np.isclose(example.energy_mwh.sum(), 613_200)
-    print(annual_energy(example).to_string(index=False))

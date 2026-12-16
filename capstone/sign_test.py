@@ -24,7 +24,7 @@ def cli_sign_test():
     parser.add_argument("--model", default="ridge")
     parser.add_argument("--against", nargs="+", default=["seasonal_naive", "last_released"])
     args = parser.parse_args()
-    errors = json.loads(Path(args.report).read_text())["forecast_errors"]
+    errors = json.loads(Path(args.report).read_text(encoding="utf-8"))["forecast_errors"]
     for other in args.against:
         wins, months, p = sign_test(errors, args.model, other)
         print(f"{args.model} beat {other} in {wins} of {months} months, two-sided sign test p = {p:.3f}")
