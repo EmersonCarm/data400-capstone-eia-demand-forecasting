@@ -40,7 +40,12 @@ python -m pip install -r requirements.txt
 ```
 
 For later sessions, activate the existing environment with
-`conda activate data400-eia`.
+`conda activate data400-eia`. No random seeds are needed: Ridge is solved in
+closed form and the baselines and ETS/Theta fits are deterministic.
+
+[DATA_AND_README_GUIDE.md](DATA_AND_README_GUIDE.md) is our full Data and ReadMe Guide:
+sources and permissions, cleaning steps, every variable and unit, missing
+values, and the exact order of steps to reproduce the results.
 
 ## Run the project
 
@@ -76,8 +81,9 @@ the forecasts and saves charts, predictions and comparison reports under
 `data/processed/monthly/`. Downloaded data and generated outputs stay local.
 
 The notebook also builds the historical case study and household scenarios.
-It saves annual tables, four figures, editable report text, a report PDF and a
-36 x 24-inch poster draft under `data/processed/monthly/historical/`. For a terminal
+It saves annual tables, four figures, editable report text, a report PDF and an
+early 36 x 24-inch poster draft under `data/processed/monthly/historical/`. Our
+final poster and report are separate files in the course submission. For a terminal
 run after scoring the model:
 
 ```bash
@@ -186,12 +192,8 @@ We tried about 30 variants and the test has only 24 months, so we treat Theta + 
 promising candidate rather than a proven improvement. A fair test would name it in advance and
 score it on months after 2025.
 
-The team still needs to review the drafts, assemble the complete final report,
-and prepare the presentation. The poster draft should be checked against the
-course's required print size before printing.
-
 Run the tests with:
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests
 ```
