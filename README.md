@@ -61,8 +61,9 @@ prepares the data, shows development-period charts, runs the fixed model and
 compares its forecasts with the baselines. The first source download needs
 internet access; the monthly sources do not require an API key.
 
-To reproduce the recorded results, use the captured source cache from Niloy
-under `data/raw/monthly_sources/`. New source revisions may trigger a data
+To reproduce the recorded results exactly, unzip `DATA400_Captured_Source_Data.zip`
+(submitted with our Brightspace files) in the repository root. It restores
+`data/raw/monthly_sources/` and `data/raw/annual_context/`. New source revisions may trigger a data
 mismatch. Keep the existing model configuration and obtain the captured data
 instead of overwriting the checks.
 

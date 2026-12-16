@@ -45,7 +45,8 @@ build works offline and fails loudly if a file changed.
 `--refresh` downloads everything again and only replaces the manifest after
 every download succeeds. Because EIA and BLS revise past values, a fresh
 download can differ from ours. To reproduce our exact numbers, use the captured
-source cache from Niloy rather than refreshing.
+source files in `DATA400_Captured_Source_Data.zip` (submitted with our
+Brightspace files) rather than refreshing.
 
 ## 4. Cleaning and transformation
 
@@ -167,7 +168,8 @@ deterministic, and nothing in the pipeline samples randomly.
 ## 9. Reproduce the results, step by step
 
 Run from the repository root with the environment active. To match our numbers
-exactly, first copy Niloy's captured source cache into `data/raw/monthly_sources/`.
+exactly, first unzip `DATA400_Captured_Source_Data.zip` in the repository root.
+It restores `data/raw/monthly_sources/` and `data/raw/annual_context/`.
 
 | Step | Command | Output |
 |---|---|---|
@@ -178,7 +180,7 @@ exactly, first copy Niloy's captured source cache into `data/raw/monthly_sources
 | 5. Score the test | `python scripts/evaluate_price_forecasts.py --predictions BASELINE_DIR/baseline_test.csv RIDGE_DIR/ridge_test.csv --partition test --output OUT.json` | MAE, RMSE, bias, band coverage, by year and season |
 | 5b. Win counts and sign test | `python scripts/paired_sign_test.py OUT.json` | Months Ridge beat each baseline, with sign-test p-values |
 | 6. History and scenarios | `python scripts/pull_annual_sources.py` then `python scripts/build_historical_case_study.py --test-report OUT.json` | Annual tables, figures and scenarios under `historical/` |
-| 7. Check everything | `python -m unittest discover -s tests` | 135 tests, all should pass |
+| 7. Check everything | `python -m unittest discover -s tests` | 135 tests should pass. Without the captured data, the tests that compare against our recorded results are skipped, so run with `-v` and check that none are skipped |
 
 Replace `BASELINE_DIR` and `RIDGE_DIR` with the folders printed by steps 3 and
 4. All of these folders are under `data/processed/monthly/`.
