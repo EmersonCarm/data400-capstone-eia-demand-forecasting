@@ -177,9 +177,9 @@ so step 1 only verifies their checksums and nothing is downloaded.
 | 2. Build the study table | `python scripts/build_monthly_study.py` | `study_monthly.csv`, `study_development.csv`, `quality.json` |
 | 3. Frozen Ridge forecasts | `python scripts/ridge_model.py forecast` | Validation, calibration and test forecasts under `ridge/frozen/` |
 | 4. Baseline forecasts | `python scripts/run_price_baselines.py --partitions validation calibration test` | Baseline forecasts and error bands under `baselines/` |
-| 5. Score the test | `python scripts/evaluate_price_forecasts.py --predictions BASELINE_DIR/baseline_test.csv RIDGE_DIR/ridge_test.csv --partition test --output OUT.json` | MAE, RMSE, bias, band coverage, by year and season |
-| 5b. Win counts and sign test | `python scripts/paired_sign_test.py OUT.json` | Months Ridge beat each baseline, with sign-test p-values |
-| 6. History and scenarios | `python scripts/pull_annual_sources.py` then `python scripts/build_historical_case_study.py --test-report OUT.json` | Annual tables, figures and scenarios under `historical/` |
+| 5. Score the test | `python scripts/evaluate_price_forecasts.py --predictions BASELINE_DIR/baseline_test.csv RIDGE_DIR/ridge_test.csv --partition test --output RIDGE_DIR/evaluation/test_metrics.json` | MAE, RMSE, bias, band coverage, by year and season |
+| 5b. Win counts and sign test | `python scripts/paired_sign_test.py RIDGE_DIR/evaluation/test_metrics.json` | Months Ridge beat each baseline, with sign-test p-values |
+| 6. History and scenarios | `python scripts/pull_annual_sources.py` then `python scripts/build_historical_case_study.py --test-report RIDGE_DIR/evaluation/test_metrics.json` | Annual tables, figures and scenarios under `historical/` |
 | 7. Check everything | `python -m unittest discover -s tests` | 135 tests should pass. Tests that compare against our recorded results run only after steps 1 to 6, so run them last |
 
 Replace `BASELINE_DIR` and `RIDGE_DIR` with the folders printed by steps 3 and
